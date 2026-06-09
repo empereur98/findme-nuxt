@@ -1,0 +1,22 @@
+# Nuxt
+.nuxt/
+.output/
+.data/
+.cache/
+dist/
+
+# Environnement
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+.pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
