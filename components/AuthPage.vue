@@ -71,6 +71,19 @@ async function handleSubmit(e: Event) {
     return
   }
 
+  if (props.page === 'signup' && store.checkEmailExists(email.value)) {
+    emailError.value = store.language === 'fr' 
+      ? 'Cet email est déjà associé à un compte.' 
+      : 'This email is already associated with an account.'
+    
+    store.addNotification(
+      store.language === 'fr' ? 'Erreur d\'inscription' : 'Signup Error',
+      emailError.value,
+      'warning'
+    )
+    return
+  }
+
   if (isResetMode.value) {
     isLoading.value = true
     await new Promise(r => setTimeout(r, 1200))

@@ -46,6 +46,8 @@ const store = useAppStore()
 const t = computed(() => store.t)
 const adminSection = ref<'overview' | 'users' | 'addresses' | 'support' | 'settings'>('overview');
 
+const addressToDelete = ref<string | null>(null);
+
 // Query and filter states
 const addressSearch = ref('');
 const countryFilter = ref('');
@@ -524,7 +526,7 @@ const triggerAlert = (message: string) => {
                         <CheckCircle class="w-4 h-4" />
                       </button>
                       <button 
-                        @click="emit('deleteAddress', addr.id)"
+                        @click="addressToDelete = addr.id"
                         class="text-red-500 hover:bg-red-50 dark:hover:bg-neutral-850 p-1.5 rounded"
                         title="Delete Record"
                       >
@@ -767,6 +769,13 @@ const triggerAlert = (message: string) => {
       </div>
 
     </div>
+
+    <!-- Modale de confirmation de suppression -->
+    <DeleteConfirmModal 
+      :show="addressToDelete !== null" 
+      @confirm="() => { if (addressToDelete) { emit('deleteAddress', addressToDelete); addressToDelete = null; } }" 
+      @cancel="addressToDelete = null" 
+    />
 
   </div>
 </template>

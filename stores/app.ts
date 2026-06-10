@@ -18,6 +18,7 @@ import {
   INITIAL_MESSAGES,
   INITIAL_SETTINGS,
   INITIAL_USER,
+  INITIAL_USERS_LIST,
 } from '~/utils/data'
 import { TRANSLATIONS } from '~/utils/translations'
 
@@ -32,6 +33,7 @@ export const useAppStore = defineStore('app', () => {
 
   // ─── Données métier ───────────────────────────────────────
   const currentUser = ref<User>({ ...INITIAL_USER })
+  const registeredUsers = ref<string[]>(INITIAL_USERS_LIST.map(u => u.email))
   const addresses = ref<Address[]>([...INITIAL_ADDRESSES])
   const supportMessages = ref<SupportMessage[]>([...INITIAL_MESSAGES])
   const systemSettings = ref<SystemSettings>({ ...INITIAL_SETTINGS })
@@ -78,7 +80,14 @@ export const useAppStore = defineStore('app', () => {
     addNotification('Langue modifiée', `La langue a été changée avec succès`, 'info')
   }
 
+  function checkEmailExists(email: string) {
+    return registeredUsers.value.includes(email)
+  }
+
   function login(name: string, email: string) {
+    if (!registeredUsers.value.includes(email)) {
+      registeredUsers.value.push(email)
+    }
     const [first, ...rest] = name.split(' ')
     currentUser.value = {
       ...currentUser.value,
@@ -214,6 +223,7 @@ export const useAppStore = defineStore('app', () => {
     // Actions
     toggleTheme,
     changeLanguage,
+    checkEmailExists,
     login,
     logout,
     saveAddress,
@@ -230,7 +240,7 @@ export const useAppStore = defineStore('app', () => {
 }, {
   persist: [
     {
-      pick: ['isAuthenticated', 'currentUser', 'language', 'theme', 'activeTab'],
+      pick: ['isAuthenticated', 'currentUser', 'language', 'theme', 'activeTab', 'registeredUsers'],
     },
     {
       pick: ['addresses'],

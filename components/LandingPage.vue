@@ -39,6 +39,22 @@ function scrollToId(id: string) {
   }
 }
 
+function scrollToTop() {
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+function goToAbout(closeMenu = false) {
+  store.publicPage = 'about'
+  if (typeof window !== 'undefined') {
+    window.scrollTo(0, 0)
+  }
+  if (closeMenu) {
+    closeMobileMenu()
+  }
+}
+
 const testimonials = computed(() => [
   {
     name: 'Amadou T.',
@@ -83,7 +99,7 @@ const testimonials = computed(() => [
         <!-- Logo -->
         <div
           class="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-all select-none shrink-0"
-          @click="typeof window !== 'undefined' && window.scrollTo({ top: 0, behavior: 'smooth' })"
+          @click="scrollToTop"
         >
           <span class="p-1.5 rounded-lg bg-emerald-500 text-white flex items-center justify-center">
             <MapPin class="w-4 h-4 sm:w-5 sm:h-5" />
@@ -106,7 +122,7 @@ const testimonials = computed(() => [
           </button>
           <button
             class="text-sm font-semibold text-neutral-500 hover:text-emerald-500 transition-colors"
-            @click="() => { store.publicPage = 'about'; typeof window !== 'undefined' && window.scrollTo(0,0); }"
+            @click="goToAbout(false)"
           >
             {{ store.language === 'fr' ? 'À propos' : 'About' }}
           </button>
@@ -181,7 +197,7 @@ const testimonials = computed(() => [
           <button
             class="flex items-center px-3 py-3 rounded-xl text-sm font-semibold transition-colors"
             :class="theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800 hover:text-emerald-400' : 'text-neutral-600 hover:bg-emerald-50 hover:text-emerald-600'"
-            @click="() => { store.publicPage = 'about'; typeof window !== 'undefined' && window.scrollTo(0,0); closeMobileMenu(); }"
+            @click="goToAbout(true)"
           >
             {{ store.language === 'fr' ? 'À propos' : 'About' }}
           </button>
@@ -535,7 +551,7 @@ const testimonials = computed(() => [
       <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
         <div
           class="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-all select-none"
-          @click="typeof window !== 'undefined' && window.scrollTo({ top: 0, behavior: 'smooth' })"
+          @click="scrollToTop"
         >
           <span class="p-1 rounded bg-emerald-500 text-white flex items-center justify-center">
             <MapPin class="w-4 h-4" />

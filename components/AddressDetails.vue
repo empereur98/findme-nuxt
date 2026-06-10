@@ -18,19 +18,24 @@ import { computed } from 'vue'
 const store = useAppStore()
 const address = computed(() => store.selectedAddress)
 
+const showDeleteModal = ref(false)
+
 function goBack() {
   store.selectedAddress = null
   store.selectTab('home_pin')
 }
 
 function handleDelete() {
-  if (confirm(store.language === 'fr' ? 'Êtes-vous sûr de vouloir supprimer cette adresse ?' : 'Are you sure you want to delete this address?')) {
-    if (address.value) {
-      store.deleteAddress(address.value.id)
-      store.selectedAddress = null
-      store.selectTab('home_pin')
-    }
+  showDeleteModal.value = true
+}
+
+function executeDelete() {
+  if (address.value) {
+    store.deleteAddress(address.value.id)
+    store.selectedAddress = null
+    store.selectTab('home_pin')
   }
+  showDeleteModal.value = false
 }
 
 const mapIframeUrl = computed(() => {
@@ -248,6 +253,13 @@ const getInitials = (firstName: string, lastName: string) => {
       </div>
 
     </div>
+
+    <!-- Modale de confirmation de suppression -->
+    <DeleteConfirmModal 
+      :show="showDeleteModal" 
+      @confirm="executeDelete" 
+      @cancel="showDeleteModal = false" 
+    />
 
   </div>
 </template>
