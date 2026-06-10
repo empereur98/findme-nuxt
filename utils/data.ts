@@ -229,4 +229,13 @@ export const INITIAL_USERS_LIST = [
     addressesCount: 0,
     registrationDate: '12 Oct 2023',
   },
+  {
+    id: 'USR-1006',
+    name: 'Administrateur Test',
+    email: 'admin@test.com',
+    country: 'Sénégal',
+    city: 'Dakar',
+    addressesCount: 0,
+    registrationDate: 'Now',
+  },
 ]

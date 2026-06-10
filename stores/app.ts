@@ -41,6 +41,7 @@ export const useAppStore = defineStore('app', () => {
   // ─── Navigation ───────────────────────────────────────────
   const activeTab = ref<string>('home_pin')
   const publicPage = ref<'home' | 'about'>('home')
+  const viewAsCitizen = ref<boolean>(false)
 
   // ─── UI state ─────────────────────────────────────────────
   const copiedCodePlus = ref<string | null>(null)
@@ -52,7 +53,7 @@ export const useAppStore = defineStore('app', () => {
   const t = computed(() => TRANSLATIONS[language.value])
 
   const userAddresses = computed(() =>
-    currentUser.value.role === 'admin'
+    currentUser.value.role === 'admin' && !viewAsCitizen.value
       ? addresses.value
       : addresses.value.filter(a => a.ownerEmail === currentUser.value.email),
   )
@@ -236,11 +237,12 @@ export const useAppStore = defineStore('app', () => {
     selectTab,
     addNotification,
     removeNotification,
+    viewAsCitizen,
   }
 }, {
   persist: [
     {
-      pick: ['isAuthenticated', 'currentUser', 'language', 'theme', 'activeTab', 'registeredUsers'],
+      pick: ['isAuthenticated', 'currentUser', 'language', 'theme', 'activeTab', 'registeredUsers', 'viewAsCitizen'],
     },
     {
       pick: ['addresses'],

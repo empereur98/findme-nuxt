@@ -18,6 +18,9 @@ import {
   User as UserIcon,
   Users,
   X,
+  Download,
+  ShieldCheck,
+  Eye,
 } from 'lucide-vue-next'
 import type { Notification } from '~/types'
 
@@ -29,7 +32,7 @@ const readNotificationIds = ref<string[]>([])
 
 const notifications = computed<Notification[]>(() => {
   const list: Notification[] = []
-  if (store.currentUser.role === 'admin') {
+  if (store.currentUser.role === 'admin' && !store.viewAsCitizen) {
     const pending = store.addresses.filter(a => a.status === 'En cours')
     pending.forEach(addr => {
       list.push({
@@ -94,11 +97,18 @@ const citizenTabs = computed(() => [
 ])
 
 const navTabs = computed(() =>
-  store.currentUser.role === 'admin' ? adminTabs.value : citizenTabs.value,
+  store.currentUser.role === 'admin' && !store.viewAsCitizen ? adminTabs.value : citizenTabs.value,
 )
 
 function markAllRead() {
   readNotificationIds.value = notifications.value.map(n => n.id)
+}
+function exportData() {
+  store.addNotification({
+    title: 'Export Réussi',
+    description: 'Les données ont été exportées avec succès.',
+    type: 'success'
+  })
 }
 </script>
 
@@ -109,27 +119,35 @@ function markAllRead() {
       'hidden md:flex flex-col fixed top-0 left-0 h-full w-64 z-30 border-r transition-colors',
       store.theme === 'dark'
         ? 'bg-neutral-900 border-neutral-800'
-        : 'bg-white border-neutral-200',
+        : store.currentUser.role === 'admin' && !store.viewAsCitizen ? 'bg-[#f6f3f2] border-neutral-200' : 'bg-white border-neutral-200',
     ]"
   >
     <!-- Logo -->
     <div class="p-6 border-b border-neutral-200 dark:border-neutral-800">
       <div
-        class="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-all select-none"
+        class="flex items-center gap-3 cursor-pointer hover:opacity-85 transition-all select-none"
         @click="store.logout()"
       >
-        <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center">
+        <div v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen" class="w-10 h-10 bg-[#004c46] rounded-xl flex items-center justify-center shrink-0">
+          <ShieldCheck class="w-5 h-5 text-white" />
+        </div>
+        <div v-else class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
           <MapPin class="w-4 h-4 text-white" />
         </div>
-        <div>
+        
+        <div v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen">
+          <span class="font-display font-extrabold text-[#004c46] dark:text-emerald-500 text-[17px] leading-tight block">Admin Console</span>
+          <span class="text-[11px] text-neutral-500 block leading-none mt-0.5">System Management</span>
+        </div>
+        <div v-else>
           <span class="font-display font-extrabold text-emerald-600 text-base">ADREES</span>
           <span class="text-[10px] text-neutral-400 block leading-none">findMe</span>
         </div>
       </div>
     </div>
 
-    <!-- User info -->
-    <div class="p-4 border-b border-neutral-200 dark:border-neutral-800">
+    <!-- User info (Caché pour l'admin car doublon avec "Admin Console") -->
+    <div v-if="store.currentUser.role !== 'admin' || store.viewAsCitizen" class="p-4 border-b border-neutral-200 dark:border-neutral-800">
       <div class="flex items-center gap-3">
         <img
           v-if="store.currentUser.avatarUrl"
@@ -144,34 +162,27 @@ function markAllRead() {
           <p class="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
             {{ store.currentUser.firstName }} {{ store.currentUser.lastName }}
           </p>
-          <span
-            :class="[
-              'text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wide',
-              store.currentUser.role === 'admin'
-                ? 'bg-amber-100 text-amber-700'
-                : 'bg-emerald-100 text-emerald-700',
-            ]"
-          >
-            {{ store.currentUser.role === 'admin' ? 'Admin' : 'Citoyen' }}
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wide bg-emerald-100 text-emerald-700">
+            Citoyen
           </span>
         </div>
       </div>
     </div>
 
     <!-- Navigation -->
-    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+    <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
       <button
         v-for="tab in navTabs"
         :key="tab.id"
         :class="[
-          'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all text-left',
+          'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[13px] transition-all text-left',
           store.activeTab === tab.id
-            ? 'bg-emerald-600 text-white shadow-sm'
-            : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800',
+            ? (store.currentUser.role === 'admin' && !store.viewAsCitizen ? 'bg-[#004c46] text-white font-bold shadow-sm' : 'bg-emerald-600 text-white font-semibold shadow-sm')
+            : 'text-neutral-600 font-semibold dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800',
         ]"
         @click="store.selectTab(tab.id); mobileMenuOpen = false"
       >
-        <component :is="tab.icon" class="w-4 h-4 shrink-0" />
+        <component :is="tab.icon" v-if="store.currentUser.role !== 'admin' || store.viewAsCitizen" class="w-4 h-4 shrink-0" />
         {{ tab.label }}
       </button>
     </nav>
@@ -229,16 +240,36 @@ function markAllRead() {
 
       <!-- Thème -->
       <button
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
         @click="store.toggleTheme()"
       >
         <component :is="store.theme === 'dark' ? Sun : Moon" class="w-4 h-4" />
         {{ store.theme === 'dark' ? 'Mode Clair' : 'Mode Sombre' }}
       </button>
 
+      <!-- Preview Citizen View (Admin uniquement) -->
+      <button
+        v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-all bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 mt-2 mb-1"
+        @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'"
+      >
+        <Eye class="w-4 h-4" />
+        Preview Citizen View
+      </button>
+
+      <!-- Export Data (Admin uniquement) -->
+      <button
+        v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all bg-neutral-200/50 dark:bg-neutral-800/50 border border-neutral-300 dark:border-neutral-700 mb-1"
+        @click="exportData"
+      >
+        <Download class="w-4 h-4" />
+        Export Data
+      </button>
+
       <!-- Déconnexion -->
       <button
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
         @click="store.logout()"
       >
         <LogOut class="w-4 h-4" />

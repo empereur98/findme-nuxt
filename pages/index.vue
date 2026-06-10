@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle, Info, AlertTriangle, X } from 'lucide-vue-next'
+import { CheckCircle, Info, AlertTriangle, X, ShieldAlert, Sparkles } from 'lucide-vue-next'
 import AddressDetails from '~/components/AddressDetails.vue'
 import AboutPage from '~/components/AboutPage.vue'
 const store = useAppStore()
@@ -95,7 +95,7 @@ async function handleLoginSuccess(name: string, email: string) {
 
           <!-- Vue Admin -->
           <AdminConsole
-            v-if="store.currentUser.role === 'admin'"
+            v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
             :language="store.language"
             :theme="store.theme"
             :addresses="store.addresses"
@@ -140,6 +140,30 @@ async function handleLoginSuccess(name: string, email: string) {
             />
           </template>
 
+        </div>
+
+        <!-- Right Sidebar Floating Widget for Admin Preview Mode -->
+        <div 
+          v-if="store.currentUser.role === 'admin' && store.viewAsCitizen"
+          class="hidden xl:block fixed top-8 right-8 w-72 bg-[#fcf9f8] dark:bg-neutral-900 border border-[#e5e2e1] dark:border-neutral-800 rounded-xl shadow-sm p-4 z-40"
+        >
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2 text-emerald-600 font-bold tracking-widest text-xs uppercase">
+              <ShieldAlert class="w-4 h-4" />
+              <span>Mode Preview</span>
+            </div>
+            <span class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">USER</span>
+          </div>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4 font-sans">
+            Citizen view, create & print adr.
+          </p>
+          <button 
+            @click="store.viewAsCitizen = false; store.activeTab = 'overview'"
+            class="w-full bg-[#009b68] hover:bg-[#008256] text-white font-bold text-sm py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"
+          >
+            <Sparkles class="w-4 h-4" />
+            Switch to Admin
+          </button>
         </div>
       </main>
     </div>

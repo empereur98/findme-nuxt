@@ -21,7 +21,11 @@ import {
   PlusCircle,
   Eye,
   KeyRound,
-  FileText
+  FileText,
+  Pencil,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal
 } from 'lucide-vue-next';
 import type { Address, Language, Theme, SupportMessage, SystemSettings } from '~/types';
 import { INITIAL_USERS_LIST } from '~/utils/data';
@@ -44,7 +48,6 @@ const emit = defineEmits<{
 
 const store = useAppStore()
 const t = computed(() => store.t)
-const adminSection = ref<'overview' | 'users' | 'addresses' | 'support' | 'settings'>('overview');
 
 const addressToDelete = ref<string | null>(null);
 
@@ -152,8 +155,8 @@ const triggerAlert = (message: string) => {
 <template>
   <div class="w-full max-w-7xl mx-auto flex flex-col gap-6 animate-fade-in p-1 md:p-6 text-left">
     
-    <!-- Top Console headers tabs switch -->
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+    <!-- Top Console headers (caché pour les users) -->
+    <div v-if="store.activeTab !== 'users'" class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-neutral-200 dark:border-neutral-800">
       <div>
         <h1 class="font-display font-extrabold text-2xl md:text-3xl text-emerald-600 dark:text-emerald-400">
           {{ t.adminConsole }}
@@ -162,26 +165,10 @@ const triggerAlert = (message: string) => {
           System status monitoring, citizen validation queues, and service telemetry.
         </p>
       </div>
-
-      <!-- Horizontal panel selectors tabs -->
-      <div class="flex flex-wrap gap-2 p-1 bg-neutral-100 dark:bg-neutral-950 rounded-lg border border-neutral-250 dark:border-neutral-800">
-        <button
-          v-for="section in (['overview', 'users', 'addresses', 'support', 'settings'] as const)"
-          :key="section"
-          @click="adminSection = section"
-          :class="`px-3 py-1.5 rounded-md text-xs font-bold font-sans uppercase tracking-wider transition-all ${
-            adminSection === section
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'text-neutral-550 dark:text-neutral-400 hover:text-emerald-600 hover:bg-white dark:hover:bg-neutral-900'
-          }`"
-        >
-          {{ section }}
-        </button>
-      </div>
     </div>
 
     <!-- Overview Panel displaying telemetry numbers and status graphs -->
-    <div v-if="adminSection === 'overview'" class="grid grid-cols-1 md:grid-cols-4 gap-4 font-sans">
+    <div v-if="store.activeTab === 'overview'" class="grid grid-cols-1 md:grid-cols-4 gap-4 font-sans">
       
       <!-- Quick Stats Bento grids -->
       <div :class="`p-4 rounded-xl border flex items-center gap-4 transition-colors ${
@@ -325,101 +312,144 @@ const triggerAlert = (message: string) => {
     </div>
 
     <!-- Users List matching row table display -->
-    <div v-if="adminSection === 'users'" class="flex flex-col gap-4 font-sans animate-fade-in text-left">
+    <div v-if="store.activeTab === 'users'" class="flex flex-col gap-6 font-sans animate-fade-in text-left">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 class="font-display font-extrabold text-lg text-emerald-600 dark:text-emerald-400">{{ t.usersManagementTitle }}</h2>
-          <p class="text-xs text-neutral-500">{{ t.usersManagementSub }}</p>
+          <h2 class="font-display font-bold text-[32px] leading-tight text-[#004c46] dark:text-emerald-400">Gestion des Utilisateurs</h2>
+          <p class="text-[16px] text-[#3e4947] dark:text-neutral-400 mt-1 font-sans">Gérez les comptes, vérifiez les identités et analysez l'adoption par région.</p>
         </div>
         <button 
           @click="handleAddDemoUser"
-          class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-4 rounded-lg shadow flex items-center gap-1.5"
+          class="bg-[#004c46] hover:opacity-90 text-white font-bold text-sm py-2.5 px-4 rounded-[8px] shadow flex items-center gap-2 transition-all"
         >
           <UserPlus class="w-4 h-4" />
-          <span>{{ t.newUserBtn }}</span>
+          <span>Nouvel Utilisateur</span>
         </button>
       </div>
 
       <!-- Search and regional filters bar -->
-      <div :class="`p-4 rounded-xl border flex flex-wrap gap-4 items-center justify-between transition-colors ${
-        theme === 'dark' ? 'bg-neutral-900 border-neutral-800' : 'bg-white border-neutral-200'
+      <div :class="`p-3 rounded-[8px] border flex flex-wrap gap-4 items-center transition-colors ${
+        theme === 'dark' ? 'bg-neutral-900 border-neutral-800' : 'bg-white border-[#e5e2e1]'
       }`">
         <div class="relative flex-1 min-w-[280px]">
-          <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
+          <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500 w-4 h-4" />
           <input 
             v-model="userSearch"
-            :placeholder="t.searchUserPlaceholder"
-            class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg pl-9 pr-3 py-2 text-sm text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            placeholder="Rechercher par nom, email ou ID..."
+            class="w-full bg-[#fcf9f8] dark:bg-neutral-950 border border-[#e5e2e1] dark:border-neutral-800 rounded-[8px] pl-10 pr-3 py-2 text-sm text-[#1c1b1b] dark:text-white focus:outline-none focus:border-[#004c46] transition-colors"
           />
         </div>
 
-        <div class="flex gap-2">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5 text-sm font-semibold text-[#3e4947] dark:text-neutral-300">
+            <Filter class="w-4 h-4" /> Filtres
+          </div>
           <select 
             v-model="userCountryFilter"
-            class="bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded-lg py-2 px-3 text-xs font-semibold focus:outline-none"
+            class="bg-transparent border border-[#e5e2e1] dark:border-neutral-800 rounded-[8px] py-2 px-3 pr-8 text-sm text-[#1c1b1b] dark:text-white font-semibold focus:outline-none appearance-none"
+            style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%231c1b1b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 12px top 50%; background-size: 8px auto;"
           >
             <option value="">Tous les Pays</option>
             <option value="Sénégal">Sénégal</option>
             <option value="Côte d'Ivoire">Côte d'Ivoire</option>
             <option value="Cameroun">Cameroun</option>
           </select>
+          <select 
+            class="bg-transparent border border-[#e5e2e1] dark:border-neutral-800 rounded-[8px] py-2 px-3 pr-8 text-sm text-[#1c1b1b] dark:text-white font-semibold focus:outline-none appearance-none"
+            style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%231c1b1b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 12px top 50%; background-size: 8px auto;"
+          >
+            <option value="">Toutes les Villes</option>
+            <option value="Dakar">Dakar</option>
+            <option value="Abidjan">Abidjan</option>
+            <option value="Douala">Douala</option>
+          </select>
         </div>
       </div>
 
       <!-- User records table list -->
-      <div :class="`border rounded-xl shadow-sm overflow-hidden transition-colors ${
-        theme === 'dark' ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-900'
+      <div :class="`rounded-[12px] shadow-[0_4px_12px_rgba(0,0,0,0.04)] border transition-colors flex flex-col ${
+        theme === 'dark' ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-[#e5e2e1] text-[#1c1b1b]'
       }`">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-neutral-50 dark:bg-neutral-950 border-b border-neutral-200 dark:border-neutral-850">
-              <tr class="text-xs text-neutral-400 font-bold uppercase tracking-wider">
-                <th class="py-3 px-4 font-semibold">Id</th>
-                <th class="py-3 px-4 font-semibold">User</th>
-                <th class="py-3 px-4 font-semibold">Localisation</th>
-                <th class="py-3 px-4 font-semibold text-center">Addresses</th>
-                <th class="py-3 px-4 font-semibold">Enrolled Date</th>
-                <th class="py-3 px-4 font-semibold text-right">Actions</th>
+          <table class="w-full text-left border-collapse min-w-[700px]">
+            <thead class="bg-[#f6f3f2] dark:bg-neutral-950 border-b border-[#e5e2e1] dark:border-neutral-800">
+              <tr class="text-[13px] text-[#6f7977] font-semibold">
+                <th class="py-3.5 px-5">Utilisateur</th>
+                <th class="py-3.5 px-5">Localisation</th>
+                <th class="py-3.5 px-5 text-center">Adresses</th>
+                <th class="py-3.5 px-5">Inscription</th>
+                <th class="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody class="text-xs md:text-sm divide-y divide-neutral-100 dark:divide-neutral-800">
-              <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-neutral-100 dark:hover:bg-neutral-850">
-                <td class="py-3 px-4 font-mono font-bold text-neutral-400">{{ user.id }}</td>
-                <td class="py-3 px-4">
-                  <div>
-                    <strong class="text-neutral-900 dark:text-neutral-100 font-bold block">{{ user.name }}</strong>
-                    <span class="text-xs text-neutral-400">{{ user.email }}</span>
+            <tbody class="text-sm divide-y divide-[#f0eded] dark:divide-neutral-800">
+              <tr v-for="user in filteredUsers" :key="user.id" class="hover:bg-[#fcf9f8] dark:hover:bg-neutral-850 transition-colors group">
+                <td class="py-3 px-5">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-[#e5e2e1] dark:bg-neutral-800 text-[#3e4947] dark:text-neutral-300 font-bold flex items-center justify-center shrink-0">
+                      {{ user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() }}
+                    </div>
+                    <div>
+                      <strong class="text-[#1c1b1b] dark:text-neutral-100 font-semibold block">{{ user.name }}</strong>
+                      <span class="text-xs text-[#6f7977] dark:text-neutral-500">{{ user.email }}</span>
+                    </div>
                   </div>
                 </td>
-                <td class="py-3 px-4">
+                <td class="py-3 px-5">
                   <div>
-                    <strong class="block">{{ user.country }}</strong>
-                    <span class="text-xs text-neutral-400">{{ user.city }}</span>
+                    <span class="block text-[#1c1b1b] dark:text-neutral-200">{{ user.country }}</span>
+                    <span class="text-xs text-[#6f7977] dark:text-neutral-500">{{ user.city }}</span>
                   </div>
                 </td>
-                <td class="py-3 px-4 text-center">
-                  <span class="bg-emerald-500 bg-opacity-10 text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-full font-mono">
+                <td class="py-3 px-5 text-center">
+                  <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 bg-[#a2f1e6]/40 dark:bg-[#00665e]/30 text-[#004c46] dark:text-[#a2f1e6] font-semibold rounded-full text-xs">
                     {{ user.addressesCount }}
                   </span>
                 </td>
-                <td class="py-3 px-4 text-neutral-400">{{ user.registrationDate }}</td>
-                <td class="py-3 px-4 text-right">
-                  <button 
-                    @click="triggerAlert(`Reviewing citizen profile logs for ${user.name}.`)"
-                    class="text-emerald-600 dark:text-emerald-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 p-1.5 rounded-md"
-                  >
-                    <Eye class="w-4 h-4" />
-                  </button>
+                <td class="py-3 px-5 text-[#3e4947] dark:text-neutral-400">
+                  {{ user.registrationDate === 'Now' ? new Date().toLocaleDateString('fr-FR', {day: '2-digit', month: 'short', year: 'numeric'}) : user.registrationDate }}
+                </td>
+                <td class="py-3 px-5 text-right">
+                  <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button 
+                      @click="triggerAlert(`Reviewing citizen profile logs for ${user.name}.`)"
+                      class="text-[#3e4947] dark:text-neutral-400 hover:text-[#004c46] dark:hover:text-emerald-400 p-1.5 rounded-md"
+                    >
+                      <Eye class="w-[18px] h-[18px]" />
+                    </button>
+                    <button 
+                      class="text-[#3e4947] dark:text-neutral-400 hover:text-[#004c46] dark:hover:text-emerald-400 p-1.5 rounded-md"
+                    >
+                      <Pencil class="w-[18px] h-[18px]" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
+        
+        <!-- Pagination footer -->
+        <div class="border-t border-[#e5e2e1] dark:border-neutral-800 p-4 bg-[#fcf9f8] dark:bg-neutral-900 rounded-b-[12px] flex items-center justify-between">
+          <span class="text-xs text-[#6f7977] dark:text-neutral-400 font-medium">Affichage 1 à {{ filteredUsers.length }} sur {{ usersList.length }} résultats</span>
+          <div class="flex items-center gap-1 text-sm">
+            <button class="p-1 rounded-md text-[#bec9c6] hover:bg-[#e5e2e1] dark:hover:bg-neutral-800 transition-colors" disabled>
+              <ChevronLeft class="w-4 h-4" />
+            </button>
+            <button class="w-7 h-7 rounded-md bg-[#004c46] text-white font-bold flex items-center justify-center">1</button>
+            <button class="w-7 h-7 rounded-md text-[#3e4947] dark:text-neutral-300 hover:bg-[#e5e2e1] dark:hover:bg-neutral-800 flex items-center justify-center font-medium">2</button>
+            <button class="w-7 h-7 rounded-md text-[#3e4947] dark:text-neutral-300 hover:bg-[#e5e2e1] dark:hover:bg-neutral-800 flex items-center justify-center font-medium">3</button>
+            <span class="w-7 h-7 flex items-center justify-center text-[#bec9c6]"><MoreHorizontal class="w-4 h-4" /></span>
+            <button class="w-7 h-7 rounded-md text-[#3e4947] dark:text-neutral-300 hover:bg-[#e5e2e1] dark:hover:bg-neutral-800 flex items-center justify-center font-medium">15</button>
+            <button class="p-1 rounded-md text-[#6f7977] hover:bg-[#e5e2e1] dark:hover:bg-neutral-800 transition-colors">
+              <ChevronRight class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
     <!-- Address Registry database matching view with deletion and manually edit support -->
-    <div v-if="adminSection === 'addresses'" class="flex flex-col gap-4 font-sans animate-fade-in text-left">
+    <div v-if="store.activeTab === 'addresses'" class="flex flex-col gap-4 font-sans animate-fade-in text-left">
       <div>
         <h2 class="font-display font-extrabold text-lg text-emerald-600 dark:text-emerald-400">{{ t.repertoireAdresses }}</h2>
         <p class="text-xs text-neutral-500">{{ t.addressManageSub }}</p>
@@ -548,7 +578,7 @@ const triggerAlert = (message: string) => {
     </div>
 
     <!-- Support Triage panel showing messages untreated count and marking as handled -->
-    <div v-if="adminSection === 'support'" class="flex flex-col gap-4 font-sans animate-fade-in text-left">
+    <div v-if="store.activeTab === 'support'" class="flex flex-col gap-4 font-sans animate-fade-in text-left">
       <div>
         <h2 class="font-display font-extrabold text-lg text-emerald-600 dark:text-emerald-400">{{ t.supportTitle }}</h2>
         <p class="text-xs text-neutral-500">{{ t.supportSub }}</p>
@@ -614,7 +644,7 @@ const triggerAlert = (message: string) => {
     </div>
 
     <!-- Settings management panel with sliders & validation indicators -->
-    <div v-if="adminSection === 'settings'" class="grid grid-cols-1 lg:grid-cols-3 gap-6 font-sans text-left animate-fade-in">
+    <div v-if="store.activeTab === 'settings'" class="grid grid-cols-1 lg:grid-cols-3 gap-6 font-sans text-left animate-fade-in">
       
       <div class="lg:col-span-2 space-y-6">
         <section :class="`p-6 rounded-xl border flex flex-col gap-4 relative overflow-hidden transition-colors ${
