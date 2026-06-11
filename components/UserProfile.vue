@@ -21,10 +21,11 @@ import type { Address, Language, Theme, User } from '~/types';
 import { EXPORT_HISTORY_MOCK } from '~/utils/data';
 
 const props = defineProps<{
-  currentUser: User;
-  language: Language;
-  theme: Theme;
-  userAddresses: Address[];
+  // On garde les props pour compatibilité mais on privilégiera le store pour la réactivité
+  currentUser?: User;
+  language?: Language;
+  theme?: Theme;
+  userAddresses?: Address[];
 }>();
 
 const emit = defineEmits<{
@@ -237,14 +238,14 @@ const handleEditAddress = (addr: Address) => {
         <div class="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
           <div class="relative w-20 h-20 rounded-full overflow-hidden border-2 border-emerald-500 shrink-0 bg-neutral-100 dark:bg-neutral-950">
             <img 
-              :src="currentUser.avatarUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100'" 
+              :src="store.currentUser.avatarUrl || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100'" 
               alt="Amina" 
               class="w-full h-full object-cover"
             />
           </div>
           <div>
             <h3 class="font-display font-extrabold text-xl text-neutral-900 dark:text-neutral-100 leading-tight">
-              {{ currentUser.firstName }} {{ currentUser.lastName }}
+              {{ store.currentUser.firstName }} {{ store.currentUser.lastName }}
             </h3>
             <div class="flex items-center gap-1.5 mt-1">
               <span class="bg-emerald-500 bg-opacity-10 text-emerald-600 dark:text-emerald-400 text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -260,7 +261,7 @@ const handleEditAddress = (addr: Address) => {
             <span class="text-xs text-neutral-400 font-medium">{{ t.email }}</span>
             <p class="font-bold flex items-center gap-1.5 text-neutral-850 dark:text-neutral-200">
               <Mail class="w-4 h-4 text-neutral-400 shrink-0" />
-              {{ currentUser.email }}
+              {{ store.currentUser.email }}
             </p>
           </div>
           
@@ -311,12 +312,12 @@ const handleEditAddress = (addr: Address) => {
               <div class="mt-4 space-y-1.5 font-sans">
                 <div class="flex justify-between text-xs font-semibold text-neutral-500">
                   <span>{{ t.createdCount }}</span>
-                  <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ userAddresses.length }} / {{ currentUser.maxAddresses }}</span>
+                  <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ store.userAddresses.length }} / {{ store.currentUser.maxAddresses }}</span>
                 </div>
                 <div class="w-full bg-neutral-200 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden">
                   <div 
                     class="h-full bg-emerald-500 rounded-full transition-all" 
-                    :style="{ width: `${(userAddresses.length / currentUser.maxAddresses) * 100}%` }"
+                    :style="{ width: `${(store.userAddresses.length / store.currentUser.maxAddresses) * 100}%` }"
                   />
                 </div>
               </div>
@@ -324,7 +325,7 @@ const handleEditAddress = (addr: Address) => {
                 <div class="mt-4 space-y-1.5 font-sans opacity-50">
                   <div class="flex justify-between text-xs font-semibold text-neutral-500">
                     <span>{{ t.createdCount }}</span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400">... / {{ currentUser.maxAddresses }}</span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400">... / {{ store.currentUser.maxAddresses }}</span>
                   </div>
                   <div class="w-full bg-neutral-200 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden">
                     <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%" />
@@ -357,12 +358,12 @@ const handleEditAddress = (addr: Address) => {
         </div>
 
         <ClientOnly>
-          <div v-if="userAddresses.length === 0" class="p-8 text-center border-2 border-dashed border-neutral-300 dark:border-neutral-800 rounded-lg">
+          <div v-if="store.userAddresses.length === 0" class="p-8 text-center border-2 border-dashed border-neutral-300 dark:border-neutral-800 rounded-lg">
             <Compass class="w-8 h-8 text-neutral-400 mx-auto animate-spin mb-2" />
             <p class="text-sm font-semibold text-neutral-500">No active addresses found. Create one to enable print exports!</p>
           </div>
           <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div v-for="addr in userAddresses" :key="addr.id" class="p-4 rounded-xl border bg-neutral-50 dark:bg-neutral-950 flex justify-between items-center gap-4 hover:border-emerald-500 transition-all">
+            <div v-for="addr in store.userAddresses" :key="addr.id" class="p-4 rounded-xl border bg-neutral-50 dark:bg-neutral-950 flex justify-between items-center gap-4 hover:border-emerald-500 transition-all">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-lg bg-emerald-500 bg-opacity-10 flex items-center justify-center text-emerald-600 shrink-0">
                   <Building class="w-5 h-5" />
@@ -375,7 +376,7 @@ const handleEditAddress = (addr: Address) => {
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <button 
-                  v-if="addr.ownerEmail === currentUser.email"
+                  v-if="addr.ownerEmail === store.currentUser.email"
                   @click="handleEditAddress(addr)"
                   class="p-2.5 rounded-full bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-emerald-100 dark:hover:bg-emerald-900 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all shadow-sm flex items-center justify-center active:scale-95"
                   title="Modifier l'adresse"

@@ -2,7 +2,7 @@
 import { Copy, Download, Globe, MapPin, PlusCircle, CheckCircle } from 'lucide-vue-next'
 
 const store = useAppStore()
-const { query, typeFilter, filtered } = useAddressFilter(toRef(store, 'userAddresses'))
+const { query, typeFilter, filtered } = useAddressFilter(computed(() => store.userAddresses))
 
 const FILTER_TYPES = ['Tous', 'Personnel', 'Professionnel'] as const
 

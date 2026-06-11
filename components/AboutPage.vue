@@ -225,7 +225,7 @@ function scrollToMission() {
         <div class="relative">
           <div class="relative rounded-2xl overflow-hidden shadow-2xl h-[400px]">
             <img 
-              src="https://images.unsplash.com/photo-1548325605-645b206152a5?auto=format&fit=crop&w=800&q=80" 
+              src="https://images.unsplash.com/photo-1523805009345-7448845a9e53?auto=format&fit=crop&w=800&q=80" 
               alt="Sunset over African city" 
               class="w-full h-full object-cover"
             />
@@ -340,7 +340,7 @@ function scrollToMission() {
         <!-- Images alignées style masonry -->
         <div class="relative h-[450px] w-full hidden md:block">
           <div class="absolute left-0 bottom-0 w-3/5 h-64 rounded-2xl overflow-hidden shadow-xl z-20 border border-white dark:border-neutral-800">
-            <img src="https://images.unsplash.com/photo-1531123897727-8f129e1bf98c?auto=format&fit=crop&w=600&q=80" alt="Authentic African team member" class="w-full h-full object-cover" />
+            <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=600&q=80" alt="Authentic African team member" class="w-full h-full object-cover" />
           </div>
           <div class="absolute right-0 top-0 w-3/4 h-80 rounded-2xl overflow-hidden shadow-md z-10 border border-white dark:border-neutral-800">
             <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80" alt="Progressive team collaborating" class="w-full h-full object-cover" />

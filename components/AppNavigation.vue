@@ -104,11 +104,11 @@ function markAllRead() {
   readNotificationIds.value = notifications.value.map(n => n.id)
 }
 function exportData() {
-  store.addNotification({
-    title: 'Export Réussi',
-    description: 'Les données ont été exportées avec succès.',
-    type: 'success'
-  })
+  store.addNotification(
+    'Export Réussi',
+    'Les données ont été exportées avec succès.',
+    'success'
+  )
 }
 </script>
 
@@ -257,6 +257,16 @@ function exportData() {
         Preview Citizen View
       </button>
 
+      <!-- Return to Admin View -->
+      <button
+        v-if="store.currentUser.role === 'admin' && store.viewAsCitizen"
+        class="xl:hidden w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all mt-2 mb-1 shadow-sm"
+        @click="store.viewAsCitizen = false; store.activeTab = 'overview'"
+      >
+        <Sparkles class="w-4 h-4" />
+        Retour Console Admin
+      </button>
+
       <!-- Export Data (Admin uniquement) -->
       <button
         v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
@@ -327,6 +337,24 @@ function exportData() {
         >
           <component :is="tab.icon" class="w-5 h-5 shrink-0" />
           {{ tab.label }}
+        </button>
+
+        <button
+          v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all text-left"
+          @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'; mobileMenuOpen = false"
+        >
+          <Eye class="w-5 h-5" />
+          Preview Citizen View
+        </button>
+
+        <button
+          v-if="store.currentUser.role === 'admin' && store.viewAsCitizen"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all text-left shadow-sm"
+          @click="store.viewAsCitizen = false; store.activeTab = 'overview'; mobileMenuOpen = false"
+        >
+          <Sparkles class="w-5 h-5" />
+          Retour Console Admin
         </button>
         <button
           class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all"
