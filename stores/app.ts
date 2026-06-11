@@ -99,12 +99,14 @@ export const useAppStore = defineStore('app', () => {
     }
     isAuthenticated.value = true
     authPage.value = null
+    viewAsCitizen.value = false
     activeTab.value = email.includes('admin') ? 'overview' : 'home_pin'
     addNotification('Connexion réussie', `Bienvenue ${currentUser.value.firstName} !`, 'success')
   }
 
   function logout() {
     isAuthenticated.value = false
+    viewAsCitizen.value = false
     activeTab.value = 'home_pin'
     addNotification('Déconnexion', 'Vous avez été déconnecté avec succès', 'info')
   }
