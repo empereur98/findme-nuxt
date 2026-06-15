@@ -38,6 +38,24 @@ function executeDelete() {
   showDeleteModal.value = false
 }
 
+const showUpgradeModal = ref(false)
+const upgradeFeatureName = ref('')
+
+function triggerUpgrade(feature: string) {
+  if (store.currentUser.plan === 'pro') {
+    // If Pro, allow action. For PDF, we could trigger a toast or navigate.
+    store.addNotification('Succès', `${feature} en cours de traitement.`, 'success')
+    return
+  }
+  upgradeFeatureName.value = feature
+  showUpgradeModal.value = true
+}
+
+function handleUpgrade() {
+  showUpgradeModal.value = false
+  store.selectTab('upgrade')
+}
+
 const mapIframeUrl = computed(() => {
   if (!address.value) return ''
   const lat = address.value.gps.lat
@@ -88,9 +106,19 @@ const getInitials = (firstName: string, lastName: string) => {
           <Share2 class="w-4 h-4" />
           Partager
         </button>
-        <button class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold text-sm shadow-sm transition-all">
+        <button 
+          @click="triggerUpgrade('Certificat opposable')"
+          class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold text-sm shadow-sm transition-all"
+        >
           <FileText class="w-4 h-4" />
-          Exporter
+          Exporter PDF
+        </button>
+        <button 
+          @click="triggerUpgrade('Badge Adresse Vérifiée')"
+          class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#8B3A1C] hover:bg-[#6e2e16] text-white font-semibold text-sm shadow-sm transition-all"
+        >
+          <ShieldCheck class="w-4 h-4" />
+          Badge Vérifié
         </button>
       </div>
     </div>
@@ -259,6 +287,14 @@ const getInitials = (firstName: string, lastName: string) => {
       :show="showDeleteModal" 
       @confirm="executeDelete" 
       @cancel="showDeleteModal = false" 
+    />
+
+    <!-- Modale Upgrade Pro -->
+    <ProUpgradeModal
+      :show="showUpgradeModal"
+      :feature-name="upgradeFeatureName"
+      @cancel="showUpgradeModal = false"
+      @upgrade="handleUpgrade"
     />
 
   </div>

@@ -27,6 +27,7 @@ export interface User {
   role: UserRole
   addressesCreatedCount: number
   maxAddresses: number
+  plan: 'free' | 'pro'
 }
 
 export interface Address {

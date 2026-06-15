@@ -58,6 +58,7 @@ const cityFilter = ref('');
 
 const userSearch = ref('');
 const userCountryFilter = ref('');
+const userPlanFilter = ref('');
 
 const messageSearch = ref('');
 
@@ -88,7 +89,7 @@ const handleSaveSettings = () => {
     rateLimit: rateLimit.value,
     webhookTimeout: webhookTimeout.value
   });
-  alert(store.language === 'fr' ? 'Configuration enregistrée !' : 'System Settings Updated!');
+  triggerAlert(store.language === 'fr' ? 'Configuration enregistrée !' : 'System Settings Updated!');
 };
 
 const handleAddDemoUser = () => {
@@ -105,7 +106,8 @@ const handleAddDemoUser = () => {
     country: countries[rIdx % countries.length],
     city: cities[rIdx % cities.length],
     addressesCount: Math.floor(Math.random() * 4),
-    registrationDate: 'Now'
+    registrationDate: 'Now',
+    plan: Math.random() > 0.5 ? 'pro' : 'free' as 'free' | 'pro'
   };
   usersList.value = [newUser, ...usersList.value];
 };
@@ -137,18 +139,21 @@ const filteredUsers = computed(() => {
       user.city.toLowerCase().includes(userSearch.value.toLowerCase());
     
     const matchCountry = userCountryFilter.value ? user.country === userCountryFilter.value : true;
+    const matchPlan = userPlanFilter.value ? user.plan === userPlanFilter.value : true;
 
-    return matchSearch && matchCountry;
+    return matchSearch && matchCountry && matchPlan;
   });
 });
 
 const handleCopyKey = () => {
   navigator.clipboard.writeText('sk_live_09x492019488a0');
-  alert('API production key copied to credentials clipboard!');
+  triggerAlert('API production key copied to credentials clipboard!');
 };
 
-const triggerAlert = (message: string) => {
-  alert(message);
+const activeAlert = ref<{ message: string, title: string } | null>(null);
+
+const triggerAlert = (message: string, title: string = 'Information') => {
+  activeAlert.value = { message, title };
 };
 </script>
 
@@ -363,20 +368,30 @@ const triggerAlert = (message: string) => {
             <option value="Abidjan">Abidjan</option>
             <option value="Douala">Douala</option>
           </select>
+          <select 
+            v-model="userPlanFilter"
+            class="bg-transparent border border-[#e5e2e1] dark:border-neutral-800 rounded-[8px] py-2 px-3 pr-8 text-sm text-[#1c1b1b] dark:text-white font-semibold focus:outline-none appearance-none"
+            style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%231c1b1b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 12px top 50%; background-size: 8px auto;"
+          >
+            <option value="">Tous les Plans</option>
+            <option value="free">Gratuit</option>
+            <option value="pro">Pro</option>
+          </select>
         </div>
       </div>
 
       <!-- User records table list -->
-      <div :class="`rounded-[12px] shadow-[0_4px_12px_rgba(0,0,0,0.04)] border transition-colors flex flex-col ${
+      <div :class="`rounded-[12px] shadow-[0_4px_12px_rgba(0,0,0,0.04)] border transition-colors flex flex-col overflow-hidden ${
         theme === 'dark' ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-[#e5e2e1] text-[#1c1b1b]'
       }`">
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[700px]">
+          <table class="w-full text-left border-collapse min-w-[800px]">
             <thead class="bg-[#f6f3f2] dark:bg-neutral-950 border-b border-[#e5e2e1] dark:border-neutral-800">
               <tr class="text-[13px] text-[#6f7977] font-semibold">
                 <th class="py-3.5 px-5">Utilisateur</th>
                 <th class="py-3.5 px-5">Localisation</th>
                 <th class="py-3.5 px-5 text-center">Adresses</th>
+                <th class="py-3.5 px-5">Plan</th>
                 <th class="py-3.5 px-5">Inscription</th>
                 <th class="py-3.5 px-5 text-right">Actions</th>
               </tr>
@@ -386,7 +401,7 @@ const triggerAlert = (message: string) => {
                 <td class="py-3 px-5">
                   <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-[#e5e2e1] dark:bg-neutral-800 text-[#3e4947] dark:text-neutral-300 font-bold flex items-center justify-center shrink-0">
-                      {{ user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() }}
+                      {{ user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() }}
                     </div>
                     <div>
                       <strong class="text-[#1c1b1b] dark:text-neutral-100 font-semibold block">{{ user.name }}</strong>
@@ -403,6 +418,16 @@ const triggerAlert = (message: string) => {
                 <td class="py-3 px-5 text-center">
                   <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 bg-[#a2f1e6]/40 dark:bg-[#00665e]/30 text-[#004c46] dark:text-[#a2f1e6] font-semibold rounded-full text-xs">
                     {{ user.addressesCount }}
+                  </span>
+                </td>
+                <td class="py-3 px-5">
+                  <span :class="[
+                    'inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-1 rounded',
+                    user.plan === 'pro' 
+                      ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
+                      : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+                  ]">
+                    {{ user.plan === 'pro' ? 'Pro' : 'Gratuit' }}
                   </span>
                 </td>
                 <td class="py-3 px-5 text-[#3e4947] dark:text-neutral-400">
@@ -799,6 +824,25 @@ const triggerAlert = (message: string) => {
       </div>
 
     </div>
+
+    <!-- Custom Styled Popup Modal (Remplace les alert() natifs) -->
+    <Teleport to="body">
+      <Transition name="fade">
+        <div v-if="activeAlert" class="fixed inset-0 z-[150] flex items-center justify-center p-4">
+          <div class="absolute inset-0 bg-neutral-900/40 backdrop-blur-sm" @click="activeAlert = null"></div>
+          <div class="relative bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 rounded-2xl shadow-xl w-full max-w-sm flex flex-col items-center text-center transform transition-all scale-100">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+              <CheckCircle class="w-6 h-6" />
+            </div>
+            <h3 class="text-lg font-display font-bold text-neutral-900 dark:text-white mb-2">{{ activeAlert.title }}</h3>
+            <p class="text-sm font-sans text-neutral-500 dark:text-neutral-400 mb-6">{{ activeAlert.message }}</p>
+            <button @click="activeAlert = null" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all active:scale-[0.98]">
+              Fermer
+            </button>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- Modale de confirmation de suppression -->
     <DeleteConfirmModal 

@@ -192,6 +192,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Dakar',
     addressesCount: 3,
     registrationDate: '12 Oct 2023',
+    plan: 'pro',
   },
   {
     id: 'USR-1002',
@@ -201,6 +202,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Abidjan',
     addressesCount: 1,
     registrationDate: '05 Nov 2023',
+    plan: 'free',
   },
   {
     id: 'USR-1003',
@@ -210,6 +212,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Thiès',
     addressesCount: 12,
     registrationDate: '28 Aoû 2023',
+    plan: 'pro',
   },
   {
     id: 'USR-1004',
@@ -219,6 +222,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Dakar',
     addressesCount: 2,
     registrationDate: '15 Jan 2024',
+    plan: 'free',
   },
   {
     id: 'USR-1005',
@@ -228,6 +232,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Douala',
     addressesCount: 0,
     registrationDate: '12 Oct 2023',
+    plan: 'free',
   },
   {
     id: 'USR-1006',
@@ -237,5 +242,6 @@ export const INITIAL_USERS_LIST = [
     city: 'Dakar',
     addressesCount: 0,
     registrationDate: 'Now',
+    plan: 'free',
   },
 ]

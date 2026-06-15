@@ -62,6 +62,7 @@ const mapIframeUrl = computed(() => {
 // Error validation states
 const validationErrors = ref<string[]>([]);
 const isMaxReached = computed(() => !store.addressToEdit && props.existingAddressesCount >= props.currentUser.maxAddresses);
+const showUpgradeModal = ref(false);
 
 onMounted(() => {
   if (store.addressToEdit) {
@@ -224,12 +225,28 @@ const handleSave = () => {
             : `You have formulated ${currentUser.addressesCreatedCount} of ${currentUser.maxAddresses} allowable limit counts for Free citizens.` }}
         </p>
       </div>
-      <button 
-        @click="emit('cancel')"
-        class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-all active:scale-95"
-      >
-        {{ t.cancel }}
-      </button>
+      <div class="flex gap-4">
+        <button 
+          @click="showUpgradeModal = true"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-all active:scale-95"
+        >
+          {{ language === 'fr' ? 'Débloquer plus d\'adresses' : 'Unlock more addresses' }}
+        </button>
+        <button 
+          @click="emit('cancel')"
+          class="bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-all active:scale-95"
+        >
+          {{ t.cancel }}
+        </button>
+      </div>
+
+      <!-- Modale Upgrade Pro -->
+      <ProUpgradeModal
+        :show="showUpgradeModal"
+        feature-name="Adresses multiples"
+        @cancel="showUpgradeModal = false"
+        @upgrade="() => { showUpgradeModal = false; store.selectTab('upgrade'); }"
+      />
     </div>
 
     <!-- Otherwise, step Wizard UI -->

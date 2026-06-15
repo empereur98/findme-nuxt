@@ -131,6 +131,21 @@ async function handleLoginSuccess(name: string, email: string) {
               :user-addresses="store.userAddresses"
               @edit-address="(addr) => { store.addressToEdit = addr; store.activeTab = 'ajouter'; }"
             />
+            <SubscriptionBilling
+              v-else-if="store.activeTab === 'settings'"
+              :language="store.language"
+              :theme="store.theme"
+            />
+            <UpgradePro
+              v-else-if="store.activeTab === 'upgrade'"
+              :language="store.language"
+              :theme="store.theme"
+            />
+            <CheckoutPayment
+              v-else-if="store.activeTab === 'checkout'"
+              :language="store.language"
+              :theme="store.theme"
+            />
             <SupportClient
               v-else-if="store.activeTab === 'support-client'"
               :language="store.language"

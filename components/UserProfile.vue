@@ -37,10 +37,27 @@ const store = useAppStore()
 const t = computed(() => store.t)
 const historyList = ref([...EXPORT_HISTORY_MOCK]);
 
-// ── nuxt-pdfmake composable (auto-importé, client-only) ──────────
 const pdfMake = usePDFMake()
 
+const showUpgradeModal = ref(false)
+const upgradeFeatureName = ref('')
+
+function triggerUpgrade(feature: string) {
+  upgradeFeatureName.value = feature
+  showUpgradeModal.value = true
+}
+
+function handleUpgrade() {
+  showUpgradeModal.value = false
+  store.selectTab('upgrade')
+}
+
 const handlePdfGeneration = (addr: Address) => {
+  if (store.currentUser.plan !== 'pro') {
+    triggerUpgrade('Certificat opposable (PDF HD)')
+    return
+  }
+  
   try {
     if (!pdfMake) {
       console.error('pdfMake is not available (server-side render context).')
@@ -293,31 +310,39 @@ const handleEditAddress = (addr: Address) => {
 
       <!-- Subscription pro promotion Card -->
       <div :class="`col-span-1 rounded-xl border p-6 flex flex-col justify-between shadow-sm transition-colors ${
-        theme === 'dark' ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-900'
+        store.currentUser.plan === 'pro' 
+          ? (theme === 'dark' ? 'bg-[#8B3A1C]/10 border-[#8B3A1C]/30 text-white' : 'bg-orange-50 border-orange-200 text-neutral-900')
+          : (theme === 'dark' ? 'bg-neutral-900 border-neutral-800 text-white' : 'bg-white border-neutral-200 text-neutral-900')
       }`">
         <div class="space-y-4">
-          <h2 class="font-display font-extrabold text-lg text-emerald-600 dark:text-emerald-400">
-            Subscription Node Plan
+          <h2 :class="['font-display font-extrabold text-lg', store.currentUser.plan === 'pro' ? 'text-[#8B3A1C] dark:text-[#E8734A]' : 'text-emerald-600 dark:text-emerald-400']">
+            {{ store.currentUser.plan === 'pro' ? 'Abonnement Actif' : 'Subscription Node Plan' }}
           </h2>
           
-          <div class="p-4 rounded-lg bg-neutral-50 dark:bg-neutral-950 border border-neutral-100 dark:border-neutral-800 relative">
+          <div :class="['p-4 rounded-lg border relative', store.currentUser.plan === 'pro' ? 'bg-white/60 dark:bg-black/20 border-orange-200/50 dark:border-[#8B3A1C]/20' : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-100 dark:border-neutral-800']">
             <div class="flex justify-between items-center mb-1">
-              <span class="text-neutral-400 text-xs font-bold uppercase tracking-wider">Free Citizen</span>
+              <span :class="['text-xs font-bold uppercase tracking-wider', store.currentUser.plan === 'pro' ? 'text-[#8B3A1C] dark:text-[#E8734A]' : 'text-neutral-400']">
+                {{ store.currentUser.plan === 'pro' ? 'Pro Citizen' : 'Free Citizen' }}
+              </span>
               <span class="text-[10px] bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 font-bold px-1.5 py-0.5 rounded uppercase">Active</span>
             </div>
-            <p class="text-xs text-neutral-500 font-sans leading-relaxed">
-              Standard citizen account capping addresses creation.
+            <p class="text-xs font-sans leading-relaxed mt-2" :class="store.currentUser.plan === 'pro' ? 'text-neutral-700 dark:text-neutral-300' : 'text-neutral-500'">
+              {{ store.currentUser.plan === 'pro' 
+                 ? 'Vous disposez d\'un accès illimité et de la certification de vos adresses.' 
+                 : 'Standard citizen account capping addresses creation.' }}
             </p>
             <ClientOnly>
               <div class="mt-4 space-y-1.5 font-sans">
                 <div class="flex justify-between text-xs font-semibold text-neutral-500">
                   <span>{{ t.createdCount }}</span>
-                  <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ store.userAddresses.length }} / {{ store.currentUser.maxAddresses }}</span>
+                  <span :class="['font-bold', store.currentUser.plan === 'pro' ? 'text-[#8B3A1C] dark:text-[#E8734A]' : 'text-emerald-600 dark:text-emerald-400']">
+                    {{ store.userAddresses.length }} / {{ store.currentUser.plan === 'pro' ? '∞' : store.currentUser.maxAddresses }}
+                  </span>
                 </div>
                 <div class="w-full bg-neutral-200 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden">
                   <div 
-                    class="h-full bg-emerald-500 rounded-full transition-all" 
-                    :style="{ width: `${(store.userAddresses.length / store.currentUser.maxAddresses) * 100}%` }"
+                    :class="['h-full rounded-full transition-all', store.currentUser.plan === 'pro' ? 'bg-[#8B3A1C]' : 'bg-emerald-500']" 
+                    :style="{ width: store.currentUser.plan === 'pro' ? '100%' : `${(store.userAddresses.length / store.currentUser.maxAddresses) * 100}%` }"
                   />
                 </div>
               </div>
@@ -325,7 +350,7 @@ const handleEditAddress = (addr: Address) => {
                 <div class="mt-4 space-y-1.5 font-sans opacity-50">
                   <div class="flex justify-between text-xs font-semibold text-neutral-500">
                     <span>{{ t.createdCount }}</span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400">... / {{ store.currentUser.maxAddresses }}</span>
+                    <span class="font-bold text-emerald-600 dark:text-emerald-400">...</span>
                   </div>
                   <div class="w-full bg-neutral-200 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden">
                     <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: 0%" />
@@ -336,7 +361,11 @@ const handleEditAddress = (addr: Address) => {
           </div>
         </div>
 
-        <button class="w-full mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 text-xs md:text-sm">
+        <button 
+          v-if="store.currentUser.plan !== 'pro'"
+          @click="store.selectTab('upgrade')"
+          class="w-full mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 text-xs md:text-sm"
+        >
           <Zap class="w-4 h-4 fill-white" />
           <span>{{ t.passPro }}</span>
         </button>
@@ -445,6 +474,14 @@ const handleEditAddress = (addr: Address) => {
       </div>
 
     </div>
+
+    <!-- Modale Upgrade Pro -->
+    <ProUpgradeModal
+      :show="showUpgradeModal"
+      :feature-name="upgradeFeatureName"
+      @cancel="showUpgradeModal = false"
+      @upgrade="handleUpgrade"
+    />
 
   </div>
 </template>

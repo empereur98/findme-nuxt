@@ -93,6 +93,7 @@ const citizenTabs = computed(() => [
   { id: 'home_pin', label: store.t.dashboard, icon: MapPin },
   { id: 'ajouter', label: store.t.create, icon: PlusCircle },
   { id: 'profil', label: store.t.userProfile, icon: UserIcon },
+  { id: 'settings', label: store.t.settings, icon: Settings },
   { id: 'support-client', label: store.t.help, icon: HelpCircle },
 ])
 
