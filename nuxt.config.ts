@@ -9,7 +9,13 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     '@pinia-plugin-persistedstate/nuxt',
     'nuxt-pdfmake',
+    '@nuxt/image',
   ],
+
+  // Configuration Nuxt Image
+  image: {
+    domains: ['images.unsplash.com'],
+  },
 
   // Configuration Pinia PersistedState pour le SSR (Cookies)
   piniaPersistedstate: {

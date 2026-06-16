@@ -52,7 +52,7 @@ function handleUpgrade() {
   store.selectTab('upgrade')
 }
 
-const handlePdfGeneration = (addr: Address) => {
+const handlePdfGeneration = async (addr: Address) => {
   if (store.currentUser.plan !== 'pro') {
     triggerUpgrade('Certificat opposable (PDF HD)')
     return
@@ -64,7 +64,33 @@ const handlePdfGeneration = (addr: Address) => {
       return
     }
 
-    const docDefinition = {
+    let base64Image = null
+    if (addr.imageFacade) {
+      try {
+        base64Image = await new Promise((resolve) => {
+          const img = new Image()
+          img.crossOrigin = 'Anonymous'
+          img.onload = () => {
+            const canvas = document.createElement('canvas')
+            canvas.width = img.width
+            canvas.height = img.height
+            const ctx = canvas.getContext('2d')
+            if (ctx) {
+              ctx.drawImage(img, 0, 0)
+              resolve(canvas.toDataURL('image/jpeg'))
+            } else {
+              resolve(null)
+            }
+          }
+          img.onerror = () => resolve(null)
+          img.src = addr.imageFacade as string
+        })
+      } catch (err) {
+        console.warn('Failed to load imageFacade for PDF', err)
+      }
+    }
+
+    const docDefinition: any = {
       pageSize: 'A4' as const,
       pageMargins: [40, 50, 40, 60] as [number, number, number, number],
 
@@ -120,25 +146,32 @@ const handlePdfGeneration = (addr: Address) => {
         {
           columns: [
             {
-              width: '*' as const,
+              width: '*',
               stack: [
                 { text: 'CODE LOCALISATEUR (CODE PLUS)', style: 'sectionLabel' },
                 { text: addr.codePlus, style: 'codePlus' },
+                { text: 'Scanner le QR code pour la navigation en temps réel', fontSize: 8, color: '#6B7280', margin: [0, 10, 0, 0] },
               ],
             },
             {
-              width: 'auto' as const,
+              width: 100,
+              qr: `https://findme.africa/go/${addr.codePlus}`, 
+              fit: 80,
+              alignment: 'right'
+            },
+            {
+              width: 'auto',
               stack: [
-                { text: 'STATUT', style: 'sectionLabel', alignment: 'right' as const },
+                { text: 'STATUT', style: 'sectionLabel', alignment: 'right' },
                 {
                   text: addr.status || 'Vérifié',
                   style: addr.status === 'Vérifié' ? 'statusVerified' : 'statusPending',
-                  alignment: 'right' as const,
+                  alignment: 'right',
                 },
               ],
             },
           ],
-          margin: [0, 0, 0, 16] as [number, number, number, number],
+          margin: [0, 0, 0, 16],
         },
 
         // ── Section : Identification de l'adresse ─────────────────
@@ -159,6 +192,16 @@ const handlePdfGeneration = (addr: Address) => {
           layout: 'lightHorizontalLines' as const,
           margin: [0, 6, 0, 20] as [number, number, number, number],
         },
+
+        ...(base64Image ? [
+          { text: 'FAÇADE DU BÂTIMENT / REPRÉSENTATION', style: 'sectionTitle' },
+          {
+            image: base64Image,
+            width: 300,
+            alignment: 'center' as const,
+            margin: [0, 6, 0, 20] as [number, number, number, number],
+          }
+        ] : []),
 
         // ── Section : Titulaire & Certification ───────────────────
         { text: 'AUTHENTIFICATION & CERTIFICATION', style: 'sectionTitle' },

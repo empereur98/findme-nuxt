@@ -56,9 +56,10 @@ const mapsUrl = computed(
   >
     <!-- Facade image -->
     <div class="relative h-44 w-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden group">
-      <img
+      <NuxtImg
         v-if="address.imageFacade"
         :src="address.imageFacade"
+        format="webp"
         :alt="address.name"
         class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-300 pointer-events-none"
       />

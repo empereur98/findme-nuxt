@@ -537,8 +537,9 @@ const triggerAlert = (message: string, title: string = 'Information') => {
                 <tr v-for="addr in filteredAddresses" :key="addr.id" class="hover:bg-neutral-100 dark:hover:bg-neutral-850">
                   <td class="py-3 px-4">
                     <div class="flex items-center gap-3">
-                      <img 
+                      <NuxtImg 
                         :src="addr.imageFacade || 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=100'" 
+                        format="webp"
                         :alt="addr.name" 
                         class="w-10 h-10 object-cover rounded shadow-sm border border-neutral-200 shrink-0"
                       />

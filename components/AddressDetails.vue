@@ -11,7 +11,8 @@ import {
   ImageIcon,
   CheckCircle,
   PlusCircle,
-  Trash2
+  Trash2,
+  QrCode
 } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -154,9 +155,10 @@ const getInitials = (firstName: string, lastName: string) => {
         
         <!-- Façade -->
         <div class="relative h-[220px] md:h-[260px] lg:flex-1 rounded-2xl overflow-hidden shadow-sm border border-neutral-200 dark:border-neutral-800 bg-neutral-200 group">
-          <img 
+          <NuxtImg 
             v-if="address.imageFacade"
             :src="address.imageFacade" 
+            format="webp"
             alt="Façade" 
             class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
@@ -184,6 +186,36 @@ const getInitials = (firstName: string, lastName: string) => {
             <Copy class="w-4 h-4" />
             Copier
           </button>
+        </div>
+
+        <!-- QR Code Officiel -->
+        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm flex flex-col items-center justify-center text-center gap-3 relative overflow-hidden">
+          <span class="text-xs font-bold uppercase tracking-widest text-neutral-400">QR Code</span>
+          
+          <div v-if="store.currentUser.plan === 'pro'" class="p-2 bg-white rounded-xl shadow-sm border border-neutral-100 mt-2">
+            <img 
+              :src="`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://findme.africa/go/${address.codePlus}`" 
+              alt="QR Code" 
+              class="w-32 h-32 object-contain"
+            />
+          </div>
+          
+          <div v-else class="relative w-full flex flex-col items-center mt-2 group cursor-pointer" @click="triggerUpgrade('QR Code Interactif')">
+            <div class="p-2 bg-white rounded-xl shadow-sm border border-neutral-100 blur-sm opacity-40 transition-all group-hover:blur-md">
+              <img 
+                :src="`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://findme.africa/go/${address.codePlus}`" 
+                alt="QR Code Blurred" 
+                class="w-32 h-32 object-contain"
+              />
+            </div>
+            <!-- Overlay PRO -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div class="w-10 h-10 bg-emerald-600 rounded-full flex items-center justify-center text-white shadow-lg mb-2">
+                <QrCode class="w-5 h-5" />
+              </div>
+              <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-3 py-1 rounded-full shadow-sm tracking-wide">DÉBLOQUER PRO</span>
+            </div>
+          </div>
         </div>
 
       </div>

@@ -176,17 +176,57 @@ const lockCurrentLocation = () => {
   );
 };
 
-// Simulated image uploader
+// Real file uploader with canvas compression
+const fileInput = ref<HTMLInputElement | null>(null);
+
 const triggerImageUpload = () => {
-  const facades = [
-    'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=450',
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?w=450',
-    'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=450',
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=450'
-  ];
-  const randomIndex = Math.floor(Math.random() * facades.length);
-  imageFacade.value = facades[randomIndex];
-  imageName.value = store.language === 'fr' ? 'Façade_Bâtiment_Validé.png' : 'Facade_Entrance_Validated.png';
+  fileInput.value?.click();
+};
+
+const handleFileUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (!file) return;
+
+  imageName.value = file.name;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target?.result as string;
+    const img = new Image();
+    img.onload = () => {
+      // Compression via Canvas
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 800;
+      const MAX_HEIGHT = 800;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width *= MAX_HEIGHT / height;
+          height = MAX_HEIGHT;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        imageFacade.value = canvas.toDataURL('image/jpeg', 0.7);
+      } else {
+        imageFacade.value = dataUrl;
+      }
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
 };
 
 const generatePlusCode = () => {
@@ -618,9 +658,11 @@ const handleSave = () => {
               @click="triggerImageUpload"
               class="border-2 border-dashed border-neutral-300 dark:border-neutral-800 hover:border-emerald-500 rounded-xl flex flex-col items-center justify-center p-8 bg-neutral-50 dark:bg-neutral-950 transition-all cursor-pointer min-h-[220px] text-center shadow-inner group"
             >
+              <input type="file" ref="fileInput" @change="handleFileUpload" accept="image/*" class="hidden" />
               <div v-if="imageFacade" class="w-full h-full flex flex-col items-center gap-2">
-                <img 
+                <NuxtImg 
                   :src="imageFacade" 
+                  format="webp"
                   alt="Uploaded preview" 
                   class="w-36 h-28 object-cover rounded-lg shadow-md border border-neutral-200"
                 />
