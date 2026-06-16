@@ -12,8 +12,34 @@ const props = defineProps<{
 
 const selectedMethod = ref<'orange' | 'mtn' | 'bank'>('orange')
 const phoneNumber = ref('')
+const formattedPhoneNumber = ref('')
+const selectedCountryCode = ref('+221')
 const isProcessing = ref(false)
 const showSuccessModal = ref(false)
+
+const handlePhoneInput = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  // Keep only digits
+  let raw = target.value.replace(/\D/g, '');
+  
+  // Limit to 9 digits
+  if (raw.length > 9) {
+    raw = raw.slice(0, 9);
+  }
+  
+  phoneNumber.value = raw;
+  
+  // Format with space every 3 digits
+  let formatted = '';
+  for (let i = 0; i < raw.length; i++) {
+    if (i > 0 && i % 3 === 0) {
+      formatted += ' ';
+    }
+    formatted += raw[i];
+  }
+  
+  formattedPhoneNumber.value = formatted;
+};
 
 const methods = [
   { id: 'orange', name: 'Orange Money', icon: Smartphone, color: 'text-orange-500' },
@@ -134,13 +160,25 @@ const finishPayment = () => {
             <label class="block text-sm font-bold text-neutral-700 dark:text-neutral-300 mb-3">
               Numéro de téléphone
             </label>
-            <div class="relative">
-              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500 dark:text-neutral-400 font-bold">+221</span>
+            <div class="relative flex items-center border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-[#004c46]/50 dark:focus-within:ring-emerald-500/50 transition-shadow bg-neutral-50 dark:bg-neutral-950">
+              <select 
+                v-model="selectedCountryCode"
+                class="bg-transparent text-neutral-600 dark:text-neutral-400 font-bold py-3 pl-3 pr-1 border-r border-neutral-200 dark:border-neutral-800 focus:outline-none cursor-pointer"
+              >
+                <option value="+221">🇸🇳 +221</option>
+                <option value="+225">🇨🇮 +225</option>
+                <option value="+237">🇨🇲 +237</option>
+                <option value="+223">🇲🇱 +223</option>
+                <option value="+224">🇬🇳 +224</option>
+                <option value="+228">🇹🇬 +228</option>
+                <option value="+241">🇬🇦 +241</option>
+              </select>
               <input 
-                v-model="phoneNumber"
+                v-model="formattedPhoneNumber"
+                @input="handlePhoneInput"
                 type="tel"
-                placeholder="77 000 00 00"
-                class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-3 pl-14 pr-4 focus:outline-none focus:ring-2 focus:ring-[#004c46]/50 dark:focus:ring-emerald-500/50 text-sm font-medium text-neutral-900 dark:text-white transition-shadow"
+                placeholder="000 000 000"
+                class="w-full bg-transparent py-3 px-4 focus:outline-none text-sm font-medium text-neutral-900 dark:text-white"
               />
             </div>
             <p class="text-xs text-neutral-500 mt-3 flex items-start gap-1.5">

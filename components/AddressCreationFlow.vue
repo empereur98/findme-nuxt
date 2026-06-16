@@ -82,12 +82,17 @@ onMounted(() => {
 });
 
 // Selected Country object helper
-const selectedCountryObj = computed(() => {
-  return COUNTRIES.find(c => c.code === countryCode.value);
+const selectedCountryObj = computed(() => COUNTRIES.find(c => c.code === countryCode.value));
+
+const dynamicCities = ref<string[]>([]);
+const availableCities = computed(() => {
+  const base = selectedCountryObj.value?.cities || [];
+  return Array.from(new Set([...base, ...dynamicCities.value]));
 });
 
 const handleCountryChange = (code: string) => {
   countryCode.value = code;
+  dynamicCities.value = [];
   city.value = ''; // Reset city
 };
 
@@ -98,6 +103,44 @@ const handleManualMapClick = (latOffset: number, lngOffset: number) => {
   };
   isInteractivePinMoved.value = true;
   geolocationLocked.value = true;
+};
+
+const reverseGeocode = async (lat: number, lng: number) => {
+  try {
+    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+    const data = await response.json();
+    if (data && data.address) {
+      const code = data.address.country_code;
+      if (code && COUNTRIES.some(c => c.code === code.toLowerCase())) {
+        countryCode.value = code.toLowerCase();
+      }
+      
+      const foundCity = data.address.city || data.address.town || data.address.village;
+      if (foundCity) {
+        dynamicCities.value.push(foundCity);
+        setTimeout(() => { city.value = foundCity; }, 100);
+      }
+
+      const foundDistrict = data.address.suburb || data.address.neighbourhood || data.address.quarter;
+      if (foundDistrict) {
+        district.value = foundDistrict;
+      }
+    }
+  } catch (error) {
+    console.error('Reverse geocoding failed', error);
+  }
+};
+
+const mapCenter = ref({ lat: gps.value.lat, lng: gps.value.lng });
+
+const lockChosenPosition = () => {
+  gps.value = { 
+    lat: Number(mapCenter.value.lat.toFixed(5)), 
+    lng: Number(mapCenter.value.lng.toFixed(5)) 
+  };
+  geolocationLocked.value = true;
+  reverseGeocode(gps.value.lat, gps.value.lng);
+  confetti({ particleCount: 30, spread: 40, colors: ['#10b981', '#34d399'] });
 };
 
 const lockCurrentLocation = () => {
@@ -115,8 +158,11 @@ const lockCurrentLocation = () => {
         lat: Number(position.coords.latitude.toFixed(5)), 
         lng: Number(position.coords.longitude.toFixed(5)) 
       };
+      mapCenter.value = { lat: gps.value.lat, lng: gps.value.lng };
       geolocationLocked.value = true;
       isLoadingGps.value = false;
+      
+      reverseGeocode(gps.value.lat, gps.value.lng);
       
       // Fire light confetti to feedback success of pinpointing
       confetti({ particleCount: 30, spread: 40, colors: ['#10b981', '#34d399'] });
@@ -348,31 +394,20 @@ const handleSave = () => {
           <div :class="`relative w-full h-80 rounded-xl border overflow-hidden bg-neutral-100 flex flex-col justify-center items-center select-none group ${
             theme === 'dark' ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-250'
           }`">
-            <!-- Iframe Map -->
-            <iframe 
-              :src="mapIframeUrl" 
-              width="100%" 
-              height="100%" 
-              style="border:0;" 
-              allowfullscreen="false" 
-              loading="lazy" 
-              referrerpolicy="no-referrer-when-downgrade"
-              class="absolute inset-0 pointer-events-auto z-0 filter dark:invert dark:hue-rotate-180 dark:opacity-80"
-            ></iframe>
+            <!-- Leaflet Map using Google Maps Tiles -->
+            <ClientOnly>
+              <LeafletMap 
+                class="absolute inset-0 pointer-events-auto z-0 filter dark:invert dark:hue-rotate-180 dark:opacity-80"
+                :lat="gps.lat" 
+                :lng="gps.lng" 
+                @update:center="(lat, lng) => { mapCenter.lat = lat; mapCenter.lng = lng }"
+              />
+            </ClientOnly>
 
             <div class="absolute top-4 left-4 p-2 py-1 rounded bg-white/90 dark:bg-black/70 backdrop-blur-sm text-xs font-mono font-bold text-neutral-800 dark:text-white z-10 shadow-sm border border-neutral-200 dark:border-neutral-700">
               Interactive Grid • Dakar Regional Node
             </div>
 
-            <!-- Fast Click map coordinates simulate triggers for demonstration -->
-            <div class="absolute inset-0 grid grid-cols-3 grid-rows-2 z-10 pointer-events-auto">
-              <button type="button" @click="handleManualMapClick(-0.005, 0.003)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(0.002, -0.004)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(0.008, 0.006)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(-0.002, -0.008)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(0.004, 0.001)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(-0.006, 0.005)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-            </div>
           </div>
 
           <!-- Coordinates Displays -->
@@ -395,6 +430,14 @@ const handleSave = () => {
 
           <!-- Action triggers -->
           <div class="flex flex-col gap-3">
+            <button 
+              type="button"
+              @click="lockChosenPosition"
+              class="w-full h-12 bg-neutral-900 hover:bg-black dark:bg-neutral-800 dark:hover:bg-neutral-700 text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-md"
+            >
+              <MapPin class="w-5 h-5" />
+              <span>{{ language === 'fr' ? 'Valider la position choisie' : 'Validate chosen position' }}</span>
+            </button>
             <button 
               type="button"
               @click="lockCurrentLocation"
@@ -451,7 +494,7 @@ const handleSave = () => {
                 class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-sm text-neutral-900 dark:text-white disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <option value="">{{ t.selectCity }}</option>
-                <option v-for="c in selectedCountryObj?.cities" :key="c" :value="c">{{ c }}</option>
+                <option v-for="c in availableCities" :key="c" :value="c">{{ c }}</option>
               </select>
             </div>
 

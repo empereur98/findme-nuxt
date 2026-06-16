@@ -198,12 +198,14 @@ function exportData() {
         >
           <Bell class="w-4 h-4" />
           <span>Notifications</span>
-          <span
-            v-if="unreadCount > 0"
-            class="ml-auto bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center"
-          >
-            {{ unreadCount }}
-          </span>
+          <ClientOnly>
+            <span
+              v-if="unreadCount > 0"
+              class="ml-auto bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center"
+            >
+              {{ unreadCount }}
+            </span>
+          </ClientOnly>
         </button>
         <div
           v-if="showNotifications"

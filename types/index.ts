@@ -28,6 +28,8 @@ export interface User {
   addressesCreatedCount: number
   maxAddresses: number
   plan: 'free' | 'pro'
+  phone?: string
+  registrationDate?: string
 }
 
 export interface Address {

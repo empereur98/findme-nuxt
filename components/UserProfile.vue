@@ -286,7 +286,7 @@ const handleEditAddress = (addr: Address) => {
             <span class="text-xs text-neutral-400 font-medium">Téléphone</span>
             <p class="font-bold flex items-center gap-1.5 text-neutral-850 dark:text-neutral-200">
               <Phone class="w-4 h-4 text-neutral-400 shrink-0" />
-              +221 77 843 11 02
+              {{ store.currentUser.phone || 'Non renseigné' }}
             </p>
           </div>
 
@@ -294,7 +294,7 @@ const handleEditAddress = (addr: Address) => {
             <span class="text-xs text-neutral-400 font-medium">{{ t.defaultLocation }}</span>
             <p class="font-bold flex items-center gap-1.5 text-neutral-850 dark:text-neutral-200">
               <MapPin class="w-4 h-4 text-neutral-400 shrink-0" />
-              Dakar, Sénégal
+              {{ store.currentUser.defaultLocation || 'Non renseigné' }}
             </p>
           </div>
 
@@ -302,7 +302,7 @@ const handleEditAddress = (addr: Address) => {
             <span class="text-xs text-neutral-400 font-medium">Date d'inscription</span>
             <p class="font-bold flex items-center gap-1.5 text-neutral-850 dark:text-neutral-200">
               <Calendar class="w-4 h-4 text-neutral-400 shrink-0" />
-              2024-01-15
+              {{ store.currentUser.registrationDate || 'Non renseignée' }}
             </p>
           </div>
         </div>
