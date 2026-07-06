@@ -10,7 +10,14 @@ import {
   Smartphone, 
   CheckCircle,
   Menu,
-  X
+  X,
+  Twitter,
+  Linkedin,
+  Facebook,
+  Instagram,
+  Mail,
+  Phone,
+  ArrowRight
 } from 'lucide-vue-next';
 import type { Language, Theme } from '~/types'
 const props = defineProps<{
@@ -81,6 +88,14 @@ const testimonials = computed(() => [
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100'
   }
 ]);
+
+const contactSuccess = ref(false)
+function handleContactSubmit() {
+  contactSuccess.value = true
+  setTimeout(() => {
+    contactSuccess.value = false
+  }, 4000)
+}
 </script>
 
 <template>
@@ -137,6 +152,12 @@ const testimonials = computed(() => [
             @click="scrollToId('testimonials')"
           >
             {{ t.testimonials }}
+          </button>
+          <button
+            class="text-sm font-semibold text-neutral-500 hover:text-emerald-500 transition-colors"
+            @click="scrollToId('contact')"
+          >
+            {{ store.language === 'fr' ? 'Contact' : 'Contact' }}
           </button>
         </div>
 
@@ -214,6 +235,13 @@ const testimonials = computed(() => [
             @click="scrollToId('testimonials')"
           >
             {{ t.testimonials }}
+          </button>
+          <button
+            class="flex items-center px-3 py-3 rounded-xl text-sm font-semibold transition-colors"
+            :class="theme === 'dark' ? 'text-neutral-300 hover:bg-neutral-800 hover:text-emerald-400' : 'text-neutral-600 hover:bg-emerald-50 hover:text-emerald-600'"
+            @click="scrollToId('contact')"
+          >
+            {{ store.language === 'fr' ? 'Contact' : 'Contact' }}
           </button>
 
           <!-- Séparateur -->
@@ -528,6 +556,99 @@ const testimonials = computed(() => [
       </div>
     </section>
 
+    <!-- Contact Section -->
+    <section id="contact" class="py-20 bg-background-sand dark:bg-neutral-950 transition-colors duration-300 border-t border-neutral-200 dark:border-neutral-900">
+      <div class="max-w-3xl mx-auto px-6">
+        <div class="text-center mb-12">
+          <h2 class="font-display font-extrabold text-3xl md:text-4xl text-neutral-900 dark:text-zinc-50 mb-4 leading-tight">
+            {{ language === 'fr' ? 'Contactez-nous' : 'Contact Us' }}
+          </h2>
+          <p class="text-base md:text-lg text-neutral-500 font-sans">
+            {{ language === 'fr' ? 'Une question ? Une suggestion ? Notre équipe est là pour vous répondre.' : 'A question? A suggestion? Our team is here to help you.' }}
+          </p>
+        </div>
+
+        <form @submit.prevent="handleContactSubmit" class="bg-white dark:bg-zinc-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-8 shadow-sm flex flex-col gap-6 text-left">
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex flex-col gap-2">
+              <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+                {{ language === 'fr' ? 'Nom complet' : 'Full Name' }}
+              </label>
+              <input 
+                type="text" 
+                required
+                :placeholder="language === 'fr' ? 'Ex: Amadou Diallo' : 'Ex: John Doe'"
+                class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all"
+              />
+            </div>
+            
+            <div class="flex flex-col gap-2">
+              <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+                {{ language === 'fr' ? 'Adresse Email' : 'Email Address' }}
+              </label>
+              <input 
+                type="email" 
+                required
+                placeholder="contact@example.com"
+                class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              {{ language === 'fr' ? 'Numéro de téléphone (optionnel)' : 'Phone Number (optional)' }}
+            </label>
+            <input 
+              type="tel" 
+              :placeholder="language === 'fr' ? 'Ex: +221 77 123 45 67' : 'Ex: +1 234 567 8900'"
+              class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all"
+            />
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              {{ language === 'fr' ? 'Sujet' : 'Subject' }}
+            </label>
+            <select 
+              required
+              class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all appearance-none"
+            >
+              <option value="" disabled selected>{{ language === 'fr' ? 'Sélectionnez un sujet' : 'Select a subject' }}</option>
+              <option value="question">{{ language === 'fr' ? 'Question générale' : 'General Question' }}</option>
+              <option value="support">{{ language === 'fr' ? 'Support technique' : 'Technical Support' }}</option>
+              <option value="suggestion">{{ language === 'fr' ? 'Suggestion d\'amélioration' : 'Improvement Suggestion' }}</option>
+              <option value="other">{{ language === 'fr' ? 'Autre' : 'Other' }}</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+              {{ language === 'fr' ? 'Message' : 'Message' }}
+            </label>
+            <textarea 
+              required
+              rows="4"
+              :placeholder="language === 'fr' ? 'Comment pouvons-nous vous aider ?' : 'How can we help you?'"
+              class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all resize-none"
+            ></textarea>
+          </div>
+
+          <button 
+            type="submit"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-4 px-6 rounded-xl transition-all shadow-sm active:scale-[0.98] mt-2 flex items-center justify-center gap-2"
+          >
+            {{ language === 'fr' ? 'Envoyer le message' : 'Send message' }}
+          </button>
+          
+          <p v-if="contactSuccess" class="text-emerald-600 dark:text-emerald-400 text-sm font-bold text-center mt-2 bg-emerald-50 dark:bg-emerald-900/20 py-2 rounded-lg">
+            {{ language === 'fr' ? 'Votre message a bien été envoyé !' : 'Your message has been sent!' }}
+          </p>
+        </form>
+      </div>
+    </section>
+
     <!-- CTA Final -->
     <section class="bg-emerald-600 py-20 relative overflow-hidden text-center text-white">
       <div class="max-w-4xl mx-auto px-6 relative z-10">
@@ -546,31 +667,6 @@ const testimonials = computed(() => [
       </div>
     </section>
 
-    <!-- Standard structural Footer -->
-    <footer class="bg-neutral-900 text-neutral-500 py-12 px-6 text-center border-t border-neutral-800 font-sans">
-      <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-        <div
-          class="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-all select-none"
-          @click="scrollToTop"
-        >
-          <span class="p-1 rounded bg-emerald-500 text-white flex items-center justify-center">
-            <MapPin class="w-4 h-4" />
-          </span>
-          <span class="font-display font-bold text-base text-white tracking-tight">
-            {{ t.appName }}
-          </span>
-        </div>
-
-        <div class="flex gap-6 mt-2 md:mt-0 flex-wrap justify-center text-xs">
-          <a href="#" class="hover:text-neutral-300">Mentions légales</a>
-          <a href="#" class="hover:text-neutral-300">Confidentialité</a>
-          <a href="#" class="hover:text-neutral-300">Conditions d'utilisation</a>
-        </div>
-
-        <p class="text-xs text-neutral-600 mt-4 md:mt-0">
-          © 2026 {{ t.appName }} GeoLink Africa. Tous droits réservés.
-        </p>
-      </div>
-    </footer>
+    <AppFooter />
   </div>
 </template>

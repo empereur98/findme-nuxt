@@ -33,6 +33,7 @@ export const INITIAL_USER: User = {
   firstName: 'Amina',
   lastName: 'Diallo',
   email: 'amina.diallo@example.com',
+  phone: '+221 77 843 11 02',
   avatarUrl:
     'https://lh3.googleusercontent.com/aida-public/AB6AXuCSWHt0P9sPlw8OGfF-kw4Q-Z19Q9TYWMZ26UjeVuLr4Cxbc0e3lgzXWCTD5Kn9Gf6Dqh-cdldzWAG-fR-AQneL6xxZdQ5hAeRv1KG8Q5fnO-syYY7wOHdQTv9T9R4tWnkad3nZhEMru3MtusbTWsju-r71zPrg4NUJk2iGaL4lBe5GWAZ5o7AaR4wB8Tpvm3KiiLQYrk5taq4DEcW5oGrvykKPA9UU5Z4JOIdn1yxRpLfUSean0FYAgsGjDz_-1qP8aqJE9Vxpql4Z',
   defaultLocation: 'Dakar, Sénégal',
@@ -40,6 +41,8 @@ export const INITIAL_USER: User = {
   role: 'user',
   addressesCreatedCount: 2,
   maxAddresses: 4,
+  plan: 'free',
+  registrationDate: '2024-01-15'
 }
 
 // ─── Mock adresses ─────────────────────────────────────────────────────────────
@@ -192,6 +195,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Dakar',
     addressesCount: 3,
     registrationDate: '12 Oct 2023',
+    plan: 'pro',
   },
   {
     id: 'USR-1002',
@@ -201,6 +205,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Abidjan',
     addressesCount: 1,
     registrationDate: '05 Nov 2023',
+    plan: 'free',
   },
   {
     id: 'USR-1003',
@@ -210,6 +215,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Thiès',
     addressesCount: 12,
     registrationDate: '28 Aoû 2023',
+    plan: 'pro',
   },
   {
     id: 'USR-1004',
@@ -219,6 +225,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Dakar',
     addressesCount: 2,
     registrationDate: '15 Jan 2024',
+    plan: 'free',
   },
   {
     id: 'USR-1005',
@@ -228,6 +235,7 @@ export const INITIAL_USERS_LIST = [
     city: 'Douala',
     addressesCount: 0,
     registrationDate: '12 Oct 2023',
+    plan: 'free',
   },
   {
     id: 'USR-1006',
@@ -237,5 +245,6 @@ export const INITIAL_USERS_LIST = [
     city: 'Dakar',
     addressesCount: 0,
     registrationDate: 'Now',
+    plan: 'free',
   },
 ]

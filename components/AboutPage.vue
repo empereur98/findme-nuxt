@@ -417,36 +417,6 @@ function scrollToMission() {
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="bg-neutral-900 text-neutral-500 py-12 px-6 text-center border-t border-neutral-800 font-sans mt-auto">
-      <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-        <div
-          class="flex items-center gap-2 cursor-pointer hover:opacity-85 transition-all select-none"
-          @click="scrollTop"
-        >
-          <span class="p-1 rounded bg-emerald-500 text-white flex items-center justify-center">
-            <MapPin class="w-4 h-4" />
-          </span>
-          <span class="font-display font-bold text-base text-white tracking-tight">
-            {{ t.appName }}
-          </span>
-        </div>
-
-        <div class="flex gap-6 mt-2 md:mt-0 flex-wrap justify-center text-xs">
-          <a href="#" class="hover:text-neutral-300">Mentions légales</a>
-          <a href="#" class="hover:text-neutral-300">Confidentialité</a>
-          <a href="#" class="hover:text-neutral-300">Conditions d'utilisation</a>
-        </div>
-
-        <div class="flex gap-4">
-          <a href="#" class="text-neutral-500 hover:text-emerald-500"><Instagram class="w-4 h-4" /></a>
-          <a href="#" class="text-neutral-500 hover:text-emerald-500"><Twitter class="w-4 h-4" /></a>
-          <a href="#" class="text-neutral-500 hover:text-emerald-500"><Linkedin class="w-4 h-4" /></a>
-        </div>
-      </div>
-      <p class="text-xs text-neutral-600 mt-6 pt-6 border-t border-neutral-800/50">
-        © 2026 {{ t.appName }} GeoLink Africa. Tous droits réservés.
-      </p>
-    </footer>
+    <AppFooter />
   </div>
 </template>

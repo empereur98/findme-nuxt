@@ -62,6 +62,7 @@ const mapIframeUrl = computed(() => {
 // Error validation states
 const validationErrors = ref<string[]>([]);
 const isMaxReached = computed(() => !store.addressToEdit && props.existingAddressesCount >= props.currentUser.maxAddresses);
+const showUpgradeModal = ref(false);
 
 onMounted(() => {
   if (store.addressToEdit) {
@@ -81,12 +82,17 @@ onMounted(() => {
 });
 
 // Selected Country object helper
-const selectedCountryObj = computed(() => {
-  return COUNTRIES.find(c => c.code === countryCode.value);
+const selectedCountryObj = computed(() => COUNTRIES.find(c => c.code === countryCode.value));
+
+const dynamicCities = ref<string[]>([]);
+const availableCities = computed(() => {
+  const base = selectedCountryObj.value?.cities || [];
+  return Array.from(new Set([...base, ...dynamicCities.value]));
 });
 
 const handleCountryChange = (code: string) => {
   countryCode.value = code;
+  dynamicCities.value = [];
   city.value = ''; // Reset city
 };
 
@@ -97,6 +103,44 @@ const handleManualMapClick = (latOffset: number, lngOffset: number) => {
   };
   isInteractivePinMoved.value = true;
   geolocationLocked.value = true;
+};
+
+const reverseGeocode = async (lat: number, lng: number) => {
+  try {
+    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+    const data = await response.json();
+    if (data && data.address) {
+      const code = data.address.country_code;
+      if (code && COUNTRIES.some(c => c.code === code.toLowerCase())) {
+        countryCode.value = code.toLowerCase();
+      }
+      
+      const foundCity = data.address.city || data.address.town || data.address.village;
+      if (foundCity) {
+        dynamicCities.value.push(foundCity);
+        setTimeout(() => { city.value = foundCity; }, 100);
+      }
+
+      const foundDistrict = data.address.suburb || data.address.neighbourhood || data.address.quarter;
+      if (foundDistrict) {
+        district.value = foundDistrict;
+      }
+    }
+  } catch (error) {
+    console.error('Reverse geocoding failed', error);
+  }
+};
+
+const mapCenter = ref({ lat: gps.value.lat, lng: gps.value.lng });
+
+const lockChosenPosition = () => {
+  gps.value = { 
+    lat: Number(mapCenter.value.lat.toFixed(5)), 
+    lng: Number(mapCenter.value.lng.toFixed(5)) 
+  };
+  geolocationLocked.value = true;
+  reverseGeocode(gps.value.lat, gps.value.lng);
+  confetti({ particleCount: 30, spread: 40, colors: ['#10b981', '#34d399'] });
 };
 
 const lockCurrentLocation = () => {
@@ -114,8 +158,11 @@ const lockCurrentLocation = () => {
         lat: Number(position.coords.latitude.toFixed(5)), 
         lng: Number(position.coords.longitude.toFixed(5)) 
       };
+      mapCenter.value = { lat: gps.value.lat, lng: gps.value.lng };
       geolocationLocked.value = true;
       isLoadingGps.value = false;
+      
+      reverseGeocode(gps.value.lat, gps.value.lng);
       
       // Fire light confetti to feedback success of pinpointing
       confetti({ particleCount: 30, spread: 40, colors: ['#10b981', '#34d399'] });
@@ -129,17 +176,57 @@ const lockCurrentLocation = () => {
   );
 };
 
-// Simulated image uploader
+// Real file uploader with canvas compression
+const fileInput = ref<HTMLInputElement | null>(null);
+
 const triggerImageUpload = () => {
-  const facades = [
-    'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=450',
-    'https://images.unsplash.com/photo-1542838132-92c53300491e?w=450',
-    'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=450',
-    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=450'
-  ];
-  const randomIndex = Math.floor(Math.random() * facades.length);
-  imageFacade.value = facades[randomIndex];
-  imageName.value = store.language === 'fr' ? 'Façade_Bâtiment_Validé.png' : 'Facade_Entrance_Validated.png';
+  fileInput.value?.click();
+};
+
+const handleFileUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (!file) return;
+
+  imageName.value = file.name;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target?.result as string;
+    const img = new Image();
+    img.onload = () => {
+      // Compression via Canvas
+      const canvas = document.createElement('canvas');
+      const MAX_WIDTH = 800;
+      const MAX_HEIGHT = 800;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+      } else {
+        if (height > MAX_HEIGHT) {
+          width *= MAX_HEIGHT / height;
+          height = MAX_HEIGHT;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        imageFacade.value = canvas.toDataURL('image/jpeg', 0.7);
+      } else {
+        imageFacade.value = dataUrl;
+      }
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
 };
 
 const generatePlusCode = () => {
@@ -224,12 +311,28 @@ const handleSave = () => {
             : `You have formulated ${currentUser.addressesCreatedCount} of ${currentUser.maxAddresses} allowable limit counts for Free citizens.` }}
         </p>
       </div>
-      <button 
-        @click="emit('cancel')"
-        class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-all active:scale-95"
-      >
-        {{ t.cancel }}
-      </button>
+      <div class="flex gap-4">
+        <button 
+          @click="showUpgradeModal = true"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-all active:scale-95"
+        >
+          {{ language === 'fr' ? 'Débloquer plus d\'adresses' : 'Unlock more addresses' }}
+        </button>
+        <button 
+          @click="emit('cancel')"
+          class="bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-300 font-semibold py-2.5 px-6 rounded-lg shadow-sm transition-all active:scale-95"
+        >
+          {{ t.cancel }}
+        </button>
+      </div>
+
+      <!-- Modale Upgrade Pro -->
+      <ProUpgradeModal
+        :show="showUpgradeModal"
+        feature-name="Adresses multiples"
+        @cancel="showUpgradeModal = false"
+        @upgrade="() => { showUpgradeModal = false; store.selectTab('upgrade'); }"
+      />
     </div>
 
     <!-- Otherwise, step Wizard UI -->
@@ -331,31 +434,20 @@ const handleSave = () => {
           <div :class="`relative w-full h-80 rounded-xl border overflow-hidden bg-neutral-100 flex flex-col justify-center items-center select-none group ${
             theme === 'dark' ? 'border-neutral-800 bg-neutral-950' : 'border-neutral-250'
           }`">
-            <!-- Iframe Map -->
-            <iframe 
-              :src="mapIframeUrl" 
-              width="100%" 
-              height="100%" 
-              style="border:0;" 
-              allowfullscreen="false" 
-              loading="lazy" 
-              referrerpolicy="no-referrer-when-downgrade"
-              class="absolute inset-0 pointer-events-auto z-0 filter dark:invert dark:hue-rotate-180 dark:opacity-80"
-            ></iframe>
+            <!-- Leaflet Map using Google Maps Tiles -->
+            <ClientOnly>
+              <LeafletMap 
+                class="absolute inset-0 pointer-events-auto z-0 filter dark:invert dark:hue-rotate-180 dark:opacity-80"
+                :lat="gps.lat" 
+                :lng="gps.lng" 
+                @update:center="(lat, lng) => { mapCenter.lat = lat; mapCenter.lng = lng }"
+              />
+            </ClientOnly>
 
             <div class="absolute top-4 left-4 p-2 py-1 rounded bg-white/90 dark:bg-black/70 backdrop-blur-sm text-xs font-mono font-bold text-neutral-800 dark:text-white z-10 shadow-sm border border-neutral-200 dark:border-neutral-700">
               Interactive Grid • Dakar Regional Node
             </div>
 
-            <!-- Fast Click map coordinates simulate triggers for demonstration -->
-            <div class="absolute inset-0 grid grid-cols-3 grid-rows-2 z-10 pointer-events-auto">
-              <button type="button" @click="handleManualMapClick(-0.005, 0.003)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(0.002, -0.004)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(0.008, 0.006)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(-0.002, -0.008)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(0.004, 0.001)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-              <button type="button" @click="handleManualMapClick(-0.006, 0.005)" class="hover:bg-emerald-500 hover:bg-opacity-10 transition-all text-transparent relative"></button>
-            </div>
           </div>
 
           <!-- Coordinates Displays -->
@@ -378,6 +470,14 @@ const handleSave = () => {
 
           <!-- Action triggers -->
           <div class="flex flex-col gap-3">
+            <button 
+              type="button"
+              @click="lockChosenPosition"
+              class="w-full h-12 bg-neutral-900 hover:bg-black dark:bg-neutral-800 dark:hover:bg-neutral-700 text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-md"
+            >
+              <MapPin class="w-5 h-5" />
+              <span>{{ language === 'fr' ? 'Valider la position choisie' : 'Validate chosen position' }}</span>
+            </button>
             <button 
               type="button"
               @click="lockCurrentLocation"
@@ -434,7 +534,7 @@ const handleSave = () => {
                 class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-sm text-neutral-900 dark:text-white disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <option value="">{{ t.selectCity }}</option>
-                <option v-for="c in selectedCountryObj?.cities" :key="c" :value="c">{{ c }}</option>
+                <option v-for="c in availableCities" :key="c" :value="c">{{ c }}</option>
               </select>
             </div>
 
@@ -558,9 +658,11 @@ const handleSave = () => {
               @click="triggerImageUpload"
               class="border-2 border-dashed border-neutral-300 dark:border-neutral-800 hover:border-emerald-500 rounded-xl flex flex-col items-center justify-center p-8 bg-neutral-50 dark:bg-neutral-950 transition-all cursor-pointer min-h-[220px] text-center shadow-inner group"
             >
+              <input type="file" ref="fileInput" @change="handleFileUpload" accept="image/*" class="hidden" />
               <div v-if="imageFacade" class="w-full h-full flex flex-col items-center gap-2">
-                <img 
+                <NuxtImg 
                   :src="imageFacade" 
+                  format="webp"
                   alt="Uploaded preview" 
                   class="w-36 h-28 object-cover rounded-lg shadow-md border border-neutral-200"
                 />
