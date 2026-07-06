@@ -273,7 +273,7 @@ function handleContactSubmit() {
         <div class="flex flex-col gap-6 max-w-xl text-left">
           <div class="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-full w-fit">
             <Award class="w-4 h-4 text-emerald-500" />
-            <span class="font-display text-xs font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+            <span class="font-display text-sm font-extrabold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
               {{ t.heroBadge }}
             </span>
           </div>
@@ -307,7 +307,7 @@ function handleContactSubmit() {
               <img alt="User" class="w-10 h-10 rounded-full border-2 border-white object-cover" src="https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=50" />
               <img alt="User" class="w-10 h-10 rounded-full border-2 border-white object-cover" src="https://images.unsplash.com/photo-1517841905240-472988babdf9?w=50" />
             </div>
-            <p class="text-xs md:text-sm text-neutral-500 font-sans font-medium">
+            <p class="text-sm md:text-base text-neutral-500 font-sans font-medium">
               {{ t.joinedBy }} <strong class="text-emerald-600 dark:text-emerald-405 font-bold">25,000+</strong> {{ t.joinedSuffix }}
             </p>
           </div>
@@ -332,19 +332,19 @@ function handleContactSubmit() {
                 <MapPin class="w-6 h-6" />
               </div>
               <div class="text-left font-sans">
-                <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block mb-1">
+                <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block mb-1">
                   GeoLink Certified Node
                 </span>
-                <h3 class="font-display font-bold text-sm text-neutral-900 dark:text-white leading-none">
+                <h3 class="font-display font-bold text-base text-neutral-900 dark:text-white leading-none">
                   Plateau Riviera, Lot-409
                 </h3>
-                <p class="text-xs text-neutral-500 mt-1">Dakar, Senegal • Lat: 14.692 • Long: -17.44</p>
+                <p class="text-sm text-neutral-500 mt-1.5">Dakar, Senegal • Lat: 14.692 • Long: -17.44</p>
                 
                 <div class="flex items-center gap-2 mt-3">
-                  <span class="text-[10px] bg-emerald-500 text-white font-bold p-1 py-0.5 rounded uppercase tracking-wider">
+                  <span class="text-xs bg-emerald-500 text-white font-bold px-2 py-1 rounded uppercase tracking-wider">
                     Verified
                   </span>
-                  <span class="text-[11px] font-medium text-neutral-400">
+                  <span class="text-xs font-medium text-neutral-400">
                     Code Plus: 7CQQ+23
                   </span>
                 </div>
@@ -475,8 +475,8 @@ function handleContactSubmit() {
                 
                 <!-- Top notch simulated screen -->
                 <div class="bg-emerald-600 text-white p-3 py-4 text-center">
-                  <span class="text-xs font-bold uppercase tracking-wider block">Completed Sheet</span>
-                  <span class="text-[10px] text-neutral-300">findMe • standard system</span>
+                  <span class="text-sm font-bold uppercase tracking-wider block">Completed Sheet</span>
+                  <span class="text-xs text-neutral-300">findMe • standard system</span>
                 </div>
 
                 <div class="p-3 flex-1 flex flex-col items-center justify-center gap-3">
@@ -484,14 +484,14 @@ function handleContactSubmit() {
                     <Share2 class="w-12 h-12 text-emerald-500" />
                   </div>
                   <div class="text-center">
-                    <span class="text-[11px] text-neutral-400 font-mono block">Registered Address</span>
-                    <strong class="text-xs font-display text-neutral-900 dark:text-white">DKR-Renaissance-24</strong>
-                    <span class="text-[10px] text-neutral-500 block">Dakar, Senegal</span>
+                    <span class="text-xs text-neutral-400 font-mono block">Registered Address</span>
+                    <strong class="text-base font-display text-neutral-900 dark:text-white">DKR-Renaissance-24</strong>
+                    <span class="text-xs text-neutral-500 block">Dakar, Senegal</span>
                   </div>
                 </div>
 
                 <div class="p-3 bg-white dark:bg-neutral-900 border-t border-neutral-100">
-                  <button class="w-full py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition-all">
+                  <button class="w-full py-1.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-all">
                     Share to WhatsApp
                   </button>
                 </div>
@@ -500,9 +500,9 @@ function handleContactSubmit() {
 
             <!-- Decorative side badge -->
             <div class="absolute top-1/2 -right-4 -translate-y-1/2 p-4 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-lg text-left hidden lg:block">
-              <span class="text-xs font-semibold text-neutral-500 block">System Metric</span>
-              <span class="text-base font-bold text-emerald-600 dark:text-emerald-400 font-display">Offline Cache ON</span>
-              <p class="text-[9px] text-neutral-400 mt-1">Saves draft coordinates automatically</p>
+              <span class="text-sm font-semibold text-neutral-500 block">System Metric</span>
+              <span class="text-lg font-bold text-emerald-600 dark:text-emerald-400 font-display">Offline Cache ON</span>
+              <p class="text-xs text-neutral-400 mt-1">Saves draft coordinates automatically</p>
             </div>
           </div>
 
@@ -546,7 +546,7 @@ function handleContactSubmit() {
                 <h4 class="font-display font-bold text-sm text-neutral-900 dark:text-white">
                   {{ test.name }}
                 </h4>
-                <p class="text-xs text-neutral-400 font-sans">
+                <p class="text-sm text-neutral-400 font-sans">
                   {{ test.role }}
                 </p>
               </div>

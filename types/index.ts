@@ -39,9 +39,8 @@ export interface Address {
   country: string
   city: string
   district: string
-  street: string
-  number: string
-  zip?: string
+  street?: string
+  landmark: string
   gps: GpsCoordinates
   imageFacade?: string
   codePlus: string

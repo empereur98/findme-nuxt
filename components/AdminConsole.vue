@@ -546,7 +546,7 @@ const triggerAlert = (message: string, title: string = 'Information') => {
                       <div>
                         <strong class="text-neutral-900 dark:text-neutral-100 font-bold block">{{ addr.name }}</strong>
                         <span class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 block">{{ addr.codePlus }}</span>
-                        <span class="text-[10px] text-neutral-400 font-sans block">{{ addr.number }}, {{ addr.street }}, {{ addr.city }}</span>
+                        <span class="text-[10px] text-neutral-400 font-sans block">{{ addr.landmark }}, {{ addr.district }}, {{ addr.city }}</span>
                       </div>
                     </div>
                   </td>

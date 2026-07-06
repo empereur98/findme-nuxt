@@ -97,9 +97,8 @@ export const TRANSLATIONS = {
     geolocationSuccess: 'Position GPS déterminée avec succès !',
     interactiveMap: 'Carte interactive (Glissez / Cliquez pour positionner)',
     district: 'Quartier',
-    street: 'Rue / Avenue',
-    number: 'Numéro',
-    postalCode: 'Code postal (Optionnel)',
+    street: 'Rue / Avenue (Optionnel)',
+    landmark: 'Repère de proximité',
     selectCountry: 'Sélectionnez un pays',
     selectCity: 'Sélectionnez une ville',
     detailsSub:
@@ -273,9 +272,8 @@ export const TRANSLATIONS = {
     geolocationSuccess: 'GPS coordinates locked successfully!',
     interactiveMap: 'Interactive map (Drag/Click to position)',
     district: 'Neighborhood / Quartier',
-    street: 'Street / Avenue',
-    number: 'Building Number',
-    postalCode: 'Postal Code (Optional)',
+    street: 'Street / Avenue (Optional)',
+    landmark: 'Landmark / Description',
     selectCountry: 'Select Country',
     selectCity: 'Select City',
     detailsSub:
@@ -292,7 +290,7 @@ export const TRANSLATIONS = {
     repertoireAdresses: 'Addresses Database',
     addressManageSub:
       'Validate, verify, and inspect real-time geographic registrations on the national node.',
-    searchPlaceholder: 'Search ID, owner, street, city...',
+    searchPlaceholder: 'Search ID, owner, landmark, city...',
     searchUserPlaceholder: 'Search users by name, ID, email...',
     allCountries: 'All Countries',
     allCities: 'All Cities',

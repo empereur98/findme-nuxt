@@ -157,13 +157,13 @@ const handleCancelSubscription = () => {
               <Rocket class="w-4 h-4" />
               Passez au Plan Pro
             </h4>
-            <p class="text-xs text-[#8B3A1C]/80 dark:text-[#E8734A]/80 max-w-[250px] leading-relaxed">
+            <p class="text-sm text-[#8B3A1C]/80 dark:text-[#E8734A]/80 max-w-[250px] leading-relaxed">
               Obtenez la certification de votre adresse et des fonctionnalités avancées pour 2500 FCFA/mois.
             </p>
           </div>
           <button 
             @click="store.selectTab('upgrade')"
-            class="shrink-0 bg-[#8B3A1C] hover:bg-[#6e2e16] text-white text-xs font-bold py-2.5 px-5 rounded-lg shadow-sm transition-colors"
+            class="shrink-0 bg-[#8B3A1C] hover:bg-[#6e2e16] text-white text-sm font-bold py-2.5 px-5 rounded-lg shadow-sm transition-colors"
           >
             Mettre à niveau
           </button>
@@ -172,7 +172,7 @@ const handleCancelSubscription = () => {
         <div v-else class="mt-auto flex justify-center pt-2">
           <button 
             @click="showCancelModal = true"
-            class="text-[10px] text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-400 transition-colors opacity-60 hover:opacity-100 hover:underline cursor-pointer"
+            class="text-xs text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-400 transition-colors opacity-60 hover:opacity-100 hover:underline cursor-pointer"
           >
             Résilier mon abonnement
           </button>
@@ -231,10 +231,10 @@ const handleCancelSubscription = () => {
                </div>
                <div>
                  <h4 class="text-sm font-bold text-neutral-900 dark:text-white">Orange Money</h4>
-                 <p class="text-xs text-neutral-500">**** 00 00</p>
+                 <p class="text-sm text-neutral-500">**** 00 00</p>
                </div>
             </div>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
               Par défaut
             </span>
           </div>
@@ -260,11 +260,11 @@ const handleCancelSubscription = () => {
         <table class="w-full text-left border-collapse min-w-[600px]">
           <thead>
             <tr class="border-b border-neutral-200 dark:border-neutral-800">
-              <th class="pb-3 text-xs font-bold text-neutral-500 dark:text-neutral-400">Date</th>
-              <th class="pb-3 text-xs font-bold text-neutral-500 dark:text-neutral-400">Description</th>
-              <th class="pb-3 text-xs font-bold text-neutral-500 dark:text-neutral-400">Montant</th>
-              <th class="pb-3 text-xs font-bold text-neutral-500 dark:text-neutral-400">Statut</th>
-              <th class="pb-3 text-xs font-bold text-neutral-500 dark:text-neutral-400 text-right pr-4">Action</th>
+              <th class="pb-3 text-sm font-bold text-neutral-500 dark:text-neutral-400">Date</th>
+              <th class="pb-3 text-sm font-bold text-neutral-500 dark:text-neutral-400">Description</th>
+              <th class="pb-3 text-sm font-bold text-neutral-500 dark:text-neutral-400">Montant</th>
+              <th class="pb-3 text-sm font-bold text-neutral-500 dark:text-neutral-400">Statut</th>
+              <th class="pb-3 text-sm font-bold text-neutral-500 dark:text-neutral-400 text-right pr-4">Action</th>
             </tr>
           </thead>
           <tbody class="text-sm">
@@ -280,7 +280,7 @@ const handleCancelSubscription = () => {
               <td class="py-4 text-neutral-700 dark:text-neutral-300">{{ inv.description }}</td>
               <td class="py-4 text-neutral-900 dark:text-neutral-100 font-medium">{{ inv.amount }}</td>
               <td class="py-4">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">
                   {{ inv.status }}
                 </span>
               </td>

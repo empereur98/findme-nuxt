@@ -58,8 +58,8 @@ const features = [
         <ArrowLeft class="w-4 h-4" />
         Retour à la facturation
       </button>
-      <div class="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 dark:bg-neutral-800/50 rounded-full text-xs font-medium text-neutral-500 dark:text-neutral-400">
-        <ShieldCheck class="w-3.5 h-3.5" />
+      <div class="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-100 dark:bg-neutral-800/50 rounded-full text-sm font-medium text-neutral-500 dark:text-neutral-400">
+        <ShieldCheck class="w-4 h-4" />
         Paiement Sécurisé
       </div>
     </div>
@@ -111,7 +111,7 @@ const features = [
           ]"
         >
           <div class="bg-[#004c46] py-2.5 text-center">
-            <span class="text-white text-xs font-bold uppercase tracking-wider">Choix Recommandé</span>
+            <span class="text-white text-sm font-bold uppercase tracking-wider">Choix Recommandé</span>
           </div>
           
           <div class="p-6 md:p-8 flex flex-col flex-1">
@@ -151,7 +151,7 @@ const features = [
               <ArrowRight class="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
 
-            <p class="text-[10px] text-center text-neutral-400 dark:text-neutral-500 leading-tight">
+            <p class="text-xs text-center text-neutral-400 dark:text-neutral-500 leading-tight mt-4">
               Annulation possible à tout moment. Aucun frais caché.
             </p>
           </div>

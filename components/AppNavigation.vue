@@ -137,12 +137,12 @@ function exportData() {
         </div>
         
         <div v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen">
-          <span class="font-display font-extrabold text-[#004c46] dark:text-emerald-500 text-[17px] leading-tight block">Admin Console</span>
-          <span class="text-[11px] text-neutral-500 block leading-none mt-0.5">System Management</span>
+          <span class="font-display font-extrabold text-[#004c46] dark:text-emerald-500 text-lg leading-tight block">Admin Console</span>
+          <span class="text-xs text-neutral-500 block leading-tight mt-1">System Management</span>
         </div>
         <div v-else>
-          <span class="font-display font-extrabold text-emerald-600 text-base">ADREES</span>
-          <span class="text-[10px] text-neutral-400 block leading-none">findMe</span>
+          <span class="font-display font-extrabold text-emerald-600 text-lg">ADREES</span>
+          <span class="text-xs font-medium text-neutral-400 block leading-tight">findMe</span>
         </div>
       </div>
     </div>
@@ -159,13 +159,13 @@ function exportData() {
         <div v-else class="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center">
           <UserIcon class="w-4 h-4 text-emerald-600" />
         </div>
-        <div class="min-w-0">
-          <p class="text-xs font-bold text-neutral-900 dark:text-neutral-100 truncate">
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-sm text-neutral-900 dark:text-white leading-tight">
             {{ store.currentUser.firstName }} {{ store.currentUser.lastName }}
-          </p>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wide bg-emerald-100 text-emerald-700">
-            Citoyen
-          </span>
+          </div>
+          <div class="text-xs text-neutral-500 truncate leading-tight w-40 mt-0.5">
+            {{ store.currentUser.email }}
+          </div>
         </div>
       </div>
     </div>
@@ -176,7 +176,7 @@ function exportData() {
         v-for="tab in navTabs"
         :key="tab.id"
         :class="[
-          'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[13px] transition-all text-left',
+          'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all text-left',
           store.activeTab === tab.id
             ? (store.currentUser.role === 'admin' && !store.viewAsCitizen ? 'bg-[#004c46] text-white font-bold shadow-sm' : 'bg-emerald-600 text-white font-semibold shadow-sm')
             : 'text-neutral-600 font-semibold dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800',
@@ -193,7 +193,7 @@ function exportData() {
       <!-- Notifications -->
       <div class="relative">
         <button
-          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all"
+          class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all"
           @click="showNotifications = !showNotifications; markAllRead()"
         >
           <Bell class="w-4 h-4" />
@@ -201,7 +201,7 @@ function exportData() {
           <ClientOnly>
             <span
               v-if="unreadCount > 0"
-              class="ml-auto bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center"
+              class="ml-auto bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center"
             >
               {{ unreadCount }}
             </span>
@@ -219,7 +219,7 @@ function exportData() {
           <div
             v-for="notif in notifications"
             :key="notif.id"
-            class="text-xs p-2 rounded-lg"
+            class="text-sm p-2 rounded-lg"
             :class="{
               'bg-emerald-50 dark:bg-emerald-900/20': notif.type === 'success',
               'bg-amber-50 dark:bg-amber-900/20': notif.type === 'warning',
@@ -227,14 +227,14 @@ function exportData() {
             }"
           >
             <p class="font-bold text-neutral-800 dark:text-neutral-100">{{ notif.title }}</p>
-            <p class="text-neutral-500 text-[11px] mt-0.5">{{ notif.description }}</p>
+            <p class="text-neutral-500 text-xs mt-0.5">{{ notif.description }}</p>
           </div>
         </div>
       </div>
 
       <!-- Langue -->
       <button
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all"
         @click="store.changeLanguage(store.language === 'fr' ? 'en' : 'fr')"
       >
         <Globe class="w-4 h-4" />
@@ -243,7 +243,7 @@ function exportData() {
 
       <!-- Thème -->
       <button
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
         @click="store.toggleTheme()"
       >
         <component :is="store.theme === 'dark' ? Sun : Moon" class="w-4 h-4" />
@@ -253,7 +253,7 @@ function exportData() {
       <!-- Preview Citizen View (Admin uniquement) -->
       <button
         v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-all bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 mt-2 mb-1"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-all bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 mt-2 mb-1"
         @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'"
       >
         <Eye class="w-4 h-4" />
@@ -263,7 +263,7 @@ function exportData() {
       <!-- Return to Admin View -->
       <button
         v-if="store.currentUser.role === 'admin' && store.viewAsCitizen"
-        class="xl:hidden w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all mt-2 mb-1 shadow-sm"
+        class="xl:hidden w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all mt-2 mb-1 shadow-sm"
         @click="store.viewAsCitizen = false; store.activeTab = 'overview'"
       >
         <Sparkles class="w-4 h-4" />
@@ -273,7 +273,7 @@ function exportData() {
       <!-- Export Data (Admin uniquement) -->
       <button
         v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all bg-neutral-200/50 dark:bg-neutral-800/50 border border-neutral-300 dark:border-neutral-700 mb-1"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all bg-neutral-200/50 dark:bg-neutral-800/50 border border-neutral-300 dark:border-neutral-700 mb-1"
         @click="exportData"
       >
         <Download class="w-4 h-4" />
@@ -282,7 +282,7 @@ function exportData() {
 
       <!-- Déconnexion -->
       <button
-        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
+        class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-all"
         @click="store.logout()"
       >
         <LogOut class="w-4 h-4" />

@@ -36,15 +36,8 @@ onMounted(async () => {
     }).addTo(map)
 
     marker = L.marker([props.lat, props.lng]).addTo(map)
-
-    map.on('move', () => {
-      const center = map!.getCenter()
-      marker!.setLatLng(center)
-      emit('update:center', center.lat, center.lng)
-    })
     
     map.on('click', (e: L.LeafletMouseEvent) => {
-      map!.panTo(e.latlng)
       marker!.setLatLng(e.latlng)
       emit('update:center', e.latlng.lat, e.latlng.lng)
     })

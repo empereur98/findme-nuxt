@@ -43,12 +43,11 @@ const countryCode = ref('');
 const city = ref('');
 const district = ref('');
 const street = ref('');
-const number = ref('');
-const zip = ref('');
+const landmark = ref('');
 const type = ref<'Personnel' | 'Professionnel'>('Personnel');
 const imageFacade = ref('');
 const imageName = ref('');
-const gps = ref({ lat: 14.6928, lng: -17.4467 }); // Dakar center by default
+const gps = ref({ lat: 3.8480, lng: 11.5021 }); // Cameroon center by default
 const geolocationLocked = ref(false);
 const isInteractivePinMoved = ref(false);
 const isLoadingGps = ref(false);
@@ -71,9 +70,8 @@ onMounted(() => {
     countryCode.value = edit.country;
     city.value = edit.city;
     district.value = edit.district;
-    street.value = edit.street;
-    number.value = edit.number;
-    zip.value = edit.zip || '';
+    street.value = edit.street || '';
+    landmark.value = edit.landmark;
     type.value = edit.type as 'Personnel' | 'Professionnel';
     imageFacade.value = edit.imageFacade || '';
     gps.value = { ...edit.gps };
@@ -98,8 +96,8 @@ const handleCountryChange = (code: string) => {
 
 const handleManualMapClick = (latOffset: number, lngOffset: number) => {
   gps.value = { 
-    lat: Number((14.6928 + latOffset).toFixed(4)), 
-    lng: Number((-17.4467 + lngOffset).toFixed(4)) 
+    lat: Number((3.8480 + latOffset).toFixed(4)), 
+    lng: Number((11.5021 + lngOffset).toFixed(4)) 
   };
   isInteractivePinMoved.value = true;
   geolocationLocked.value = true;
@@ -247,8 +245,7 @@ const handleNextStep = () => {
     if (!countryCode.value) errors.push(store.language === 'fr' ? 'Le pays est requis.' : 'Country required.');
     if (!city.value) errors.push(store.language === 'fr' ? 'La ville est requise.' : 'City required.');
     if (!district.value) errors.push(store.language === 'fr' ? 'Le quartier est requis.' : 'District neighborhood required.');
-    if (!street.value) errors.push(store.language === 'fr' ? 'Le nom de la rue est requis.' : 'Street name required.');
-    if (!number.value) errors.push(store.language === 'fr' ? 'Le numéro de domicile est requis.' : 'Building number required.');
+    if (!landmark.value) errors.push(store.language === 'fr' ? 'Le repère de proximité est requis.' : 'Landmark description required.');
   }
 
   if (errors.length > 0) {
@@ -271,9 +268,8 @@ const handleSave = () => {
     country: countryCode.value,
     city: city.value,
     district: district.value,
-    street: street.value,
-    number: number.value,
-    zip: zip.value || undefined,
+    street: street.value || undefined,
+    landmark: landmark.value,
     gps: { ...gps.value },
     imageFacade: imageFacade.value || 'https://images.unsplash.com/photo-1513694203232-719a280e022f?w=450',
     codePlus: plusCode,
@@ -445,7 +441,7 @@ const handleSave = () => {
             </ClientOnly>
 
             <div class="absolute top-4 left-4 p-2 py-1 rounded bg-white/90 dark:bg-black/70 backdrop-blur-sm text-xs font-mono font-bold text-neutral-800 dark:text-white z-10 shadow-sm border border-neutral-200 dark:border-neutral-700">
-              Interactive Grid • Dakar Regional Node
+              Interactive Grid • Cameroon Regional Node
             </div>
 
           </div>
@@ -552,42 +548,29 @@ const handleSave = () => {
               />
             </div>
 
-            <!-- Street Rue field -->
+            <!-- Landmark field -->
+            <div class="flex flex-col gap-1.5 text-left col-span-1 md:col-span-2">
+              <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
+                {{ t.landmark || (language === 'fr' ? 'Repère de proximité' : 'Landmark / Description') }}
+              </label>
+              <textarea 
+                required
+                v-model="landmark"
+                rows="2"
+                :placeholder="language === 'fr' ? 'Ex: Portail bleu à côté de la pharmacie...' : 'Ex: Blue gate next to the pharmacy...'"
+                class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-sm text-neutral-900 dark:text-white resize-none"
+              ></textarea>
+            </div>
+
+            <!-- Street Rue field (Optional) -->
             <div class="flex flex-col gap-1.5 text-left col-span-1 md:col-span-2">
               <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
                 {{ t.street }}
               </label>
               <input 
                 type="text"
-                required
                 v-model="street"
                 placeholder="Ex: Rue des Jardins, Boulevard de la Renaissance, etc."
-                class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-sm text-neutral-900 dark:text-white"
-              />
-            </div>
-
-            <!-- House building number and optionally ZIP -->
-            <div class="flex flex-col gap-1.5 text-left">
-              <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-                {{ t.number }}
-              </label>
-              <input 
-                type="text"
-                required
-                v-model="number"
-                placeholder="Ex: 42, 11B..."
-                class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-sm text-neutral-900 dark:text-white"
-              />
-            </div>
-
-            <div class="flex flex-col gap-1.5 text-left">
-              <label class="text-sm font-bold text-neutral-700 dark:text-neutral-300">
-                {{ t.postalCode }}
-              </label>
-              <input 
-                type="text"
-                v-model="zip"
-                placeholder="Ex: BP 10080, ZIP 40220"
                 class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg py-2.5 px-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 text-sm text-neutral-900 dark:text-white"
               />
             </div>
@@ -724,7 +707,7 @@ const handleSave = () => {
                 <div class="flex justify-between items-start py-1.5 gap-4">
                   <span class="text-neutral-400 font-medium shrink-0">Territoire localisé</span>
                   <strong class="text-neutral-900 dark:text-neutral-100 text-right font-sans">
-                    {{ number }}, {{ street }}, {{ district }}, {{ city }} ({{ countryCode.toUpperCase() }})
+                    {{ landmark }}, {{ district }}, {{ city }} ({{ countryCode.toUpperCase() }})<template v-if="street">, {{ street }}</template>
                   </strong>
                 </div>
                 <div class="flex justify-between items-center py-1.5 font-mono text-sm pt-2">

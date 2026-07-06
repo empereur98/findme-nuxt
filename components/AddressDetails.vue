@@ -12,11 +12,13 @@ import {
   CheckCircle,
   PlusCircle,
   Trash2,
-  QrCode
+  QrCode,
+  MessageCircle
 } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 const store = useAppStore()
+const { generatePdf } = usePdfExport()
 const address = computed(() => store.selectedAddress)
 
 const showDeleteModal = ref(false)
@@ -52,6 +54,22 @@ function triggerUpgrade(feature: string) {
   showUpgradeModal.value = true
 }
 
+async function handleExportPdf() {
+  if (store.currentUser.plan !== 'pro') {
+    triggerUpgrade('Certificat opposable (PDF HD)')
+    return
+  }
+  if (address.value) {
+    store.addNotification('Génération', 'Préparation du document PDF en cours...', 'info')
+    const filename = await generatePdf(address.value)
+    if (filename) {
+      store.addNotification('Succès', 'Document PDF généré avec succès !', 'success')
+    } else {
+      store.addNotification('Erreur', 'Échec de la génération du PDF. Vérifiez votre connexion.', 'error')
+    }
+  }
+}
+
 function handleUpgrade() {
   showUpgradeModal.value = false
   store.selectTab('upgrade')
@@ -67,6 +85,12 @@ const mapIframeUrl = computed(() => {
 const getInitials = (firstName: string, lastName: string) => {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
 }
+
+const whatsappUrl = computed(() => {
+  if (!address.value) return ''
+  const text = `Voici mon adresse ADREES : ${address.value.name}\n📍 Repère : ${address.value.landmark || address.value.district}\n🔖 Code Plus : ${address.value.codePlus}\n🗺️ GPS : ${mapIframeUrl.value.replace('&output=embed', '')}\n🌐 Lien : https://findme.africa/go/${address.value.codePlus}`
+  return `https://wa.me/?text=${encodeURIComponent(text)}`
+})
 </script>
 
 <template>
@@ -103,12 +127,17 @@ const getInitials = (firstName: string, lastName: string) => {
           <Trash2 class="w-4 h-4" />
           {{ store.language === 'fr' ? 'Supprimer' : 'Delete' }}
         </button>
-        <button class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 font-semibold text-sm transition-all">
-          <Share2 class="w-4 h-4" />
-          Partager
-        </button>
+        <a 
+          :href="whatsappUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 font-semibold text-sm transition-all"
+        >
+          <MessageCircle class="w-4 h-4" />
+          WhatsApp
+        </a>
         <button 
-          @click="triggerUpgrade('Certificat opposable')"
+          @click="handleExportPdf"
           class="flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 font-semibold text-sm shadow-sm transition-all"
         >
           <FileText class="w-4 h-4" />
