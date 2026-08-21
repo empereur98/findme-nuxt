@@ -39,6 +39,7 @@ export default defineNuxtConfig({
     public: {
       googleClientId: process.env.NUXT_PUBLIC_GOOGLE_CLIENT_ID ?? '',
       appUrl: process.env.NUXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
+      apiUrl: process.env.NUXT_PUBLIC_API_URL ?? 'http://localhost:8080/api',
     },
   },
 
@@ -55,6 +56,8 @@ export default defineNuxtConfig({
 
   // Configuration de l'app (head global)
   app: {
+    pageTransition: { name: 'page', mode: 'out-in' },
+    layoutTransition: { name: 'layout', mode: 'out-in' },
     head: {
       title: 'ADREES – findMe',
       meta: [

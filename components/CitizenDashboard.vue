@@ -11,6 +11,10 @@ function filterLabel(type: typeof FILTER_TYPES[number]) {
   if (type === 'Personnel') return store.t.addressTypePersonal
   return store.t.addressTypeBiz
 }
+
+onMounted(() => {
+  store.fetchAddresses()
+})
 </script>
 
 <template>
@@ -28,7 +32,7 @@ function filterLabel(type: typeof FILTER_TYPES[number]) {
       </div>
       <button
         class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-2 px-4 rounded-lg shadow-sm flex items-center gap-1.5 transition-all"
-        @click="() => { store.addressToEdit = null; store.selectTab('ajouter'); }"
+        @click="() => { store.addressToEdit = null; navigateTo('/dashboard/ajouter'); }"
       >
         <PlusCircle class="w-4 h-4" />
         {{ store.t.ajouterAdresse }}
@@ -102,7 +106,7 @@ function filterLabel(type: typeof FILTER_TYPES[number]) {
         </p>
         <button
           class="bg-emerald-600 text-white font-bold text-sm py-2.5 px-5 rounded-lg hover:bg-emerald-700 shadow"
-          @click="() => { store.addressToEdit = null; store.selectTab('ajouter'); }"
+          @click="() => { store.addressToEdit = null; navigateTo('/dashboard/ajouter'); }"
         >
           + {{ store.t.ajouterAdresse }}
         </button>
@@ -116,8 +120,8 @@ function filterLabel(type: typeof FILTER_TYPES[number]) {
           :address="addr"
           :theme="store.theme"
           @copy-code="store.copyCode"
-          @view-profile="store.selectTab('profil')"
-          @view-details="() => { store.selectedAddress = addr; store.selectTab('details'); }"
+          @view-profile="navigateTo('/dashboard/profil')"
+          @view-details="() => { store.selectedAddress = addr; navigateTo('/dashboard/details'); }"
         />
       </div>
       <template #fallback>

@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   setPage: ['signin' | 'signup']
-  loginSuccess: [name: string, email: string]
+  authSuccess: []
   goBack: []
 }>()
 
@@ -71,7 +71,7 @@ async function handleSubmit(e: Event) {
     return
   }
 
-  if (props.page === 'signup' && store.checkEmailExists(email.value)) {
+  if (props.page === 'signup' && await store.checkEmailExists(email.value)) {
     emailError.value = store.language === 'fr' 
       ? 'Cet email est déjà associé à un compte.' 
       : 'This email is already associated with an account.'
@@ -93,14 +93,19 @@ async function handleSubmit(e: Event) {
   }
 
   isLoading.value = true
-  await new Promise(r => setTimeout(r, 900))
-  isLoading.value = false
 
-  const name = props.page === 'signup'
-    ? `${firstName.value} ${lastName.value}`.trim()
-    : email.value.split('@')[0]
-
-  emit('loginSuccess', name || 'Utilisateur', email.value)
+  try {
+    if (props.page === 'signin') {
+      await store.login(email.value, password.value)
+    } else {
+      await store.register(firstName.value, lastName.value, email.value, password.value)
+    }
+    emit('authSuccess')
+  } catch (e) {
+    console.error('Erreur d\'authentification', e)
+  } finally {
+    isLoading.value = false
+  }
 }
 
 const isGoogleLoading = ref(false)
@@ -148,7 +153,12 @@ function initializeGoogle() {
           const userInfo = await res.json()
 
           const fullName = userInfo.name || `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim()
-          emit('loginSuccess', fullName || 'Utilisateur Google', userInfo.email)
+          
+          // Simulation du login Google via API (A adapter selon le vrai endpoint)
+          // Normalement on enverrait le token Google au backend: await api('/auth/google', { body: { token: response.access_token } })
+          // Pour l'instant on simule avec login
+          await store.login(userInfo.email, 'google_sso_dummy')
+          emit('authSuccess')
         } catch (err) {
           console.error('Error fetching Google profile:', err)
         } finally {

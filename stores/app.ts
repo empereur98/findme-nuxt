@@ -30,12 +30,13 @@ export const useAppStore = defineStore('app', () => {
   // ─── Authentification ─────────────────────────────────────
   const isAuthenticated = ref(false)
   const authPage = ref<'signin' | 'signup' | null>(null)
+  const token = ref<string | null>(null)
 
   // ─── Données métier ───────────────────────────────────────
   const currentUser = ref<User>({ ...INITIAL_USER })
-  const registeredUsers = ref<string[]>(INITIAL_USERS_LIST.map(u => u.email))
-  const addresses = ref<Address[]>([...INITIAL_ADDRESSES])
-  const supportMessages = ref<SupportMessage[]>([...INITIAL_MESSAGES])
+  const registeredUsers = ref<string[]>([])
+  const addresses = ref<Address[]>([])
+  const supportMessages = ref<SupportMessage[]>([])
   const systemSettings = ref<SystemSettings>({ ...INITIAL_SETTINGS })
 
   // ─── Navigation ───────────────────────────────────────────
@@ -81,65 +82,145 @@ export const useAppStore = defineStore('app', () => {
     addNotification('Langue modifiée', `La langue a été changée avec succès`, 'info')
   }
 
-  function checkEmailExists(email: string) {
-    return registeredUsers.value.includes(email)
+  async function checkEmailExists(email: string) {
+    // API logic if supported, otherwise return false
+    return false
   }
 
-  function login(name: string, email: string) {
-    if (!registeredUsers.value.includes(email)) {
-      registeredUsers.value.push(email)
+  async function fetchMe() {
+    try {
+      const api = useApi()
+      const data: any = await api('/users/me')
+      currentUser.value = data
+      isAuthenticated.value = true
+    } catch (e) {
+      console.error(e)
+      logout()
     }
-    const [first, ...rest] = name.split(' ')
-    currentUser.value = {
-      ...currentUser.value,
-      firstName: first || 'Jean',
-      lastName: rest.join(' ') || 'Dupont',
-      email,
-      role: email.includes('admin') ? 'admin' : 'user',
-    }
-    isAuthenticated.value = true
-    authPage.value = null
-    viewAsCitizen.value = false
-    activeTab.value = email.includes('admin') ? 'overview' : 'home_pin'
-    addNotification('Connexion réussie', `Bienvenue ${currentUser.value.firstName} !`, 'success')
   }
 
-  function logout() {
+  async function login(email: string, password?: string) {
+    try {
+      const api = useApi()
+      const res: any = await api('/auth/login', {
+        method: 'POST',
+        body: { email, password }
+      })
+      token.value = res.token || res.access_token
+      await fetchMe()
+      
+      authPage.value = null
+      viewAsCitizen.value = false
+      activeTab.value = currentUser.value.role === 'admin' ? 'overview' : 'home_pin'
+      addNotification('Connexion réussie', `Bienvenue ${currentUser.value.firstName} !`, 'success')
+      navigateTo(currentUser.value.role === 'admin' ? '/admin' : '/dashboard')
+    } catch (e) {
+      console.error(e)
+      addNotification('Erreur de connexion', 'Identifiants invalides', 'error')
+      throw e
+    }
+  }
+
+  async function register(firstName: string, lastName: string, email: string, password?: string) {
+    try {
+      const api = useApi()
+      const res: any = await api('/auth/register', {
+        method: 'POST',
+        body: { firstName, lastName, email, password }
+      })
+      token.value = res.token || res.access_token
+      await fetchMe()
+      
+      authPage.value = null
+      viewAsCitizen.value = false
+      activeTab.value = 'home_pin'
+      addNotification('Inscription réussie', `Bienvenue ${currentUser.value.firstName} !`, 'success')
+      navigateTo('/dashboard')
+    } catch (e) {
+      console.error(e)
+      addNotification('Erreur d\'inscription', 'Veuillez vérifier vos informations', 'error')
+      throw e
+    }
+  }
+
+  async function logout() {
+    try {
+      if (token.value) {
+        await useApi()('/auth/logout', { method: 'POST' })
+      }
+    } catch (e) {}
+    
+    token.value = null
     isAuthenticated.value = false
     viewAsCitizen.value = false
     activeTab.value = 'home_pin'
+    currentUser.value = { ...INITIAL_USER }
     addNotification('Déconnexion', 'Vous avez été déconnecté avec succès', 'info')
+    navigateTo('/')
   }
 
-  function saveAddress(newAddr: Address) {
-    if (addressToEdit.value) {
-      const idx = addresses.value.findIndex(a => a.id === newAddr.id)
-      if (idx !== -1) {
-        addresses.value[idx] = newAddr
-        addNotification(t.value.success, language.value === 'fr' ? 'Adresse mise à jour avec succès' : 'Address updated successfully', 'success')
-      }
-      addressToEdit.value = null
-    } else {
-      addresses.value = [newAddr, ...addresses.value]
-      currentUser.value = {
-        ...currentUser.value,
-        addressesCreatedCount: currentUser.value.addressesCreatedCount + 1,
-      }
-      addNotification(t.value.success, language.value === 'fr' ? 'Adresse générée avec succès' : 'Address generated successfully', 'success')
+  async function fetchAddresses() {
+    try {
+      const data: any = await useApi()('/addresses')
+      addresses.value = Array.isArray(data) ? data : (data.items || [])
+    } catch (e) {
+      console.error('Failed to fetch addresses', e)
     }
-    activeTab.value = currentUser.value.role === 'admin' ? 'addresses' : 'home_pin'
   }
 
-  function deleteAddress(id: string) {
-    addresses.value = addresses.value.filter(a => a.id !== id)
-    addNotification('Adresse supprimée', 'L\'adresse a été supprimée définitivement', 'warning')
+  async function saveAddress(newAddr: Address) {
+    try {
+      if (addressToEdit.value) {
+        const data: any = await useApi()(`/addresses/${newAddr.id}`, {
+          method: 'PUT',
+          body: newAddr
+        })
+        const idx = addresses.value.findIndex(a => a.id === newAddr.id)
+        if (idx !== -1) addresses.value[idx] = data
+        
+        addNotification(t.value.success, language.value === 'fr' ? 'Adresse mise à jour avec succès' : 'Address updated successfully', 'success')
+        addressToEdit.value = null
+      } else {
+        const data: any = await useApi()('/addresses', {
+          method: 'POST',
+          body: newAddr
+        })
+        addresses.value = [data, ...addresses.value]
+        if (currentUser.value) {
+          currentUser.value.addressesCreatedCount = (currentUser.value.addressesCreatedCount || 0) + 1
+        }
+        addNotification(t.value.success, language.value === 'fr' ? 'Adresse générée avec succès' : 'Address generated successfully', 'success')
+      }
+      activeTab.value = currentUser.value.role === 'admin' ? 'addresses' : 'home_pin'
+      navigateTo(currentUser.value.role === 'admin' ? '/admin' : '/dashboard')
+    } catch (e) {
+      console.error(e)
+      addNotification('Erreur', 'Impossible de sauvegarder l\'adresse', 'error')
+    }
   }
 
-  function verifyAddress(id: string) {
-    addresses.value = addresses.value.map(a =>
-      a.id === id ? { ...a, status: 'Vérifié' as const } : a,
-    )
-    addNotification('Adresse vérifiée', 'Le statut de l\'adresse a été mis à jour', 'success')
+  async function deleteAddress(id: string) {
+    try {
+      await useApi()(`/addresses/${id}`, { method: 'DELETE' })
+      addresses.value = addresses.value.filter(a => a.id !== id)
+      addNotification('Adresse supprimée', 'L\'adresse a été supprimée définitivement', 'warning')
+    } catch (e) {
+      console.error(e)
+      addNotification('Erreur', 'Impossible de supprimer l\'adresse', 'error')
+    }
+  }
+
+  async function verifyAddress(id: string) {
+    try {
+      const data: any = await useApi()(`/addresses/${id}/verify`, { method: 'PATCH' })
+      addresses.value = addresses.value.map(a =>
+        a.id === id ? { ...a, status: 'Vérifié' as const } : a,
+      )
+      addNotification('Adresse vérifiée', 'Le statut de l\'adresse a été mis à jour', 'success')
+    } catch (e) {
+      console.error(e)
+      addNotification('Erreur', 'Impossible de vérifier l\'adresse', 'error')
+    }
   }
 
   function triageMessage(id: string, status: SupportStatus) {
@@ -186,7 +267,7 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  function addNotification(title: string, description: string, type: 'success' | 'info' | 'warning') {
+  function addNotification(title: string, description: string, type: 'success' | 'info' | 'warning' | 'error') {
     const id = `NOTIF-${Math.random().toString(36).substr(2, 9)}`
     notifications.value.push({
       id,
@@ -206,6 +287,7 @@ export const useAppStore = defineStore('app', () => {
 
   return {
     // State
+    token,
     language,
     theme,
     isAuthenticated,
@@ -228,6 +310,9 @@ export const useAppStore = defineStore('app', () => {
     changeLanguage,
     checkEmailExists,
     login,
+    register,
+    fetchMe,
+    fetchAddresses,
     logout,
     saveAddress,
     deleteAddress,
@@ -244,7 +329,7 @@ export const useAppStore = defineStore('app', () => {
 }, {
   persist: [
     {
-      pick: ['isAuthenticated', 'currentUser', 'language', 'theme', 'activeTab', 'registeredUsers', 'viewAsCitizen'],
+      pick: ['token', 'isAuthenticated', 'currentUser', 'language', 'theme', 'activeTab', 'registeredUsers', 'viewAsCitizen'],
     },
     {
       pick: ['addresses'],

@@ -25,6 +25,7 @@ import {
 import type { Notification } from '~/types'
 
 const store = useAppStore()
+const route = useRoute()
 
 const mobileMenuOpen = ref(false)
 const showNotifications = ref(false)
@@ -82,19 +83,19 @@ const unreadCount = computed(
 )
 
 const adminTabs = computed(() => [
-  { id: 'overview', label: store.t.overview, icon: Sparkles },
-  { id: 'addresses', label: store.t.addresses, icon: MapPin },
-  { id: 'users', label: store.t.users, icon: Users },
-  { id: 'support', label: store.t.support, icon: HelpCircle },
-  { id: 'settings', label: store.t.settings, icon: Sliders },
+  { id: 'overview', path: '/admin', label: store.t.overview, icon: Sparkles },
+  { id: 'addresses', path: '/admin', label: store.t.addresses, icon: MapPin }, // Fallback to index if no subpages yet
+  { id: 'users', path: '/admin', label: store.t.users, icon: Users },
+  { id: 'support', path: '/admin', label: store.t.support, icon: HelpCircle },
+  { id: 'settings', path: '/admin', label: store.t.settings, icon: Sliders },
 ])
 
 const citizenTabs = computed(() => [
-  { id: 'home_pin', label: store.t.dashboard, icon: MapPin },
-  { id: 'ajouter', label: store.t.create, icon: PlusCircle },
-  { id: 'profil', label: store.t.userProfile, icon: UserIcon },
-  { id: 'settings', label: store.t.settings, icon: Settings },
-  { id: 'support-client', label: store.t.help, icon: HelpCircle },
+  { id: 'home_pin', path: '/dashboard', label: store.t.dashboard, icon: MapPin },
+  { id: 'ajouter', path: '/dashboard/ajouter', label: store.t.create, icon: PlusCircle },
+  { id: 'profil', path: '/dashboard/profil', label: store.t.userProfile, icon: UserIcon },
+  { id: 'settings', path: '/dashboard/settings', label: store.t.settings, icon: Settings },
+  { id: 'support-client', path: '/dashboard/support', label: store.t.help, icon: HelpCircle },
 ])
 
 const navTabs = computed(() =>
@@ -172,12 +173,13 @@ function exportData() {
 
     <!-- Navigation -->
     <nav class="flex-1 p-4 space-y-1 overflow-y-auto">
-      <button
+      <NuxtLink
         v-for="tab in navTabs"
         :key="tab.id"
+        :to="tab.path"
         :class="[
           'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all text-left',
-          store.activeTab === tab.id
+          route.path === tab.path
             ? (store.currentUser.role === 'admin' && !store.viewAsCitizen ? 'bg-[#004c46] text-white font-bold shadow-sm' : 'bg-emerald-600 text-white font-semibold shadow-sm')
             : 'text-neutral-600 font-semibold dark:text-neutral-400 hover:bg-neutral-200 dark:hover:bg-neutral-800',
         ]"
@@ -185,7 +187,7 @@ function exportData() {
       >
         <component :is="tab.icon" v-if="store.currentUser.role !== 'admin' || store.viewAsCitizen" class="w-4 h-4 shrink-0" />
         {{ tab.label }}
-      </button>
+      </NuxtLink>
     </nav>
 
     <!-- Footer sidebar -->
@@ -254,7 +256,7 @@ function exportData() {
       <button
         v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
         class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-all bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 mt-2 mb-1"
-        @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'"
+        @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'; navigateTo('/dashboard')"
       >
         <Eye class="w-4 h-4" />
         Preview Citizen View
@@ -264,7 +266,7 @@ function exportData() {
       <button
         v-if="store.currentUser.role === 'admin' && store.viewAsCitizen"
         class="xl:hidden w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all mt-2 mb-1 shadow-sm"
-        @click="store.viewAsCitizen = false; store.activeTab = 'overview'"
+        @click="store.viewAsCitizen = false; store.activeTab = 'overview'; navigateTo('/admin')"
       >
         <Sparkles class="w-4 h-4" />
         Retour Console Admin
@@ -327,12 +329,13 @@ function exportData() {
       ]"
     >
       <nav class="space-y-1">
-        <button
+        <NuxtLink
           v-for="tab in navTabs"
           :key="tab.id"
+          :to="tab.path"
           :class="[
             'w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left',
-            store.activeTab === tab.id
+            route.path === tab.path
               ? 'bg-emerald-600 text-white'
               : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800',
           ]"
@@ -340,12 +343,12 @@ function exportData() {
         >
           <component :is="tab.icon" class="w-5 h-5 shrink-0" />
           {{ tab.label }}
-        </button>
+        </NuxtLink>
 
         <button
           v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen"
           class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all text-left"
-          @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'; mobileMenuOpen = false"
+          @click="store.viewAsCitizen = true; store.activeTab = 'home_pin'; mobileMenuOpen = false; navigateTo('/dashboard')"
         >
           <Eye class="w-5 h-5" />
           Preview Citizen View
@@ -354,7 +357,7 @@ function exportData() {
         <button
           v-if="store.currentUser.role === 'admin' && store.viewAsCitizen"
           class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-all text-left shadow-sm"
-          @click="store.viewAsCitizen = false; store.activeTab = 'overview'; mobileMenuOpen = false"
+          @click="store.viewAsCitizen = false; store.activeTab = 'overview'; mobileMenuOpen = false; navigateTo('/admin')"
         >
           <Sparkles class="w-5 h-5" />
           Retour Console Admin

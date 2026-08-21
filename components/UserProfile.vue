@@ -205,7 +205,8 @@ const handleEditAddress = (addr: Address) => {
                   <div 
                     :class="['h-full rounded-full transition-all', store.currentUser.plan === 'pro' ? 'bg-[#8B3A1C]' : 'bg-emerald-500']" 
                     :style="{ width: store.currentUser.plan === 'pro' ? '100%' : `${(store.userAddresses.length / store.currentUser.maxAddresses) * 100}%` }"
-                  />
+                  >
+                  </div>
                 </div>
               </div>
               <template #fallback>
