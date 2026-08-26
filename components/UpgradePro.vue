@@ -52,7 +52,7 @@ const features = [
     <!-- Top Bar -->
     <div class="flex justify-between items-center pb-4 border-b border-neutral-200 dark:border-neutral-800 relative z-10">
       <button 
-        @click="store.selectTab('settings')" 
+        @click="navigateTo('/dashboard/settings')" 
         class="flex items-center gap-2 text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
       >
         <ArrowLeft class="w-4 h-4" />
@@ -144,7 +144,7 @@ const features = [
             </ul>
 
             <button 
-              @click="store.selectTab('checkout')"
+              @click="navigateTo('/dashboard/checkout')"
               class="w-full bg-[#004c46] hover:bg-[#003a35] dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 mb-4 group"
             >
               Confirmer la mise à niveau

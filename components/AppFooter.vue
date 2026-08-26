@@ -22,19 +22,20 @@ function scrollToTop() {
 }
 
 function goToAbout() {
-  store.publicPage = 'about'
-  if (typeof window !== 'undefined') {
-    window.scrollTo(0, 0)
-  }
+  navigateTo('/about')
 }
 
 function scrollToId(id: string) {
-  store.publicPage = 'home'
-  if (typeof window !== 'undefined') {
-    setTimeout(() => {
-      const el = document.getElementById(id)
-      if (el) el.scrollIntoView({ behavior: 'smooth' })
-    }, 100)
+  const route = useRoute()
+  if (route.path !== '/') {
+    navigateTo({ path: '/', hash: '#' + id })
+  } else {
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        const el = document.getElementById(id)
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+      }, 100)
+    }
   }
 }
 </script>

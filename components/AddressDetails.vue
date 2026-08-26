@@ -14,7 +14,10 @@ import {
   Trash2,
   QrCode,
   MessageCircle,
-  Clock
+  Clock,
+  AlertTriangle,
+  Lock,
+  Download
 } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -73,7 +76,7 @@ async function handleExportPdf() {
 
 function handleUpgrade() {
   showUpgradeModal.value = false
-  store.selectTab('upgrade')
+  navigateTo('/dashboard/upgrade')
 }
 
 const mapIframeUrl = computed(() => {
@@ -91,6 +94,111 @@ const whatsappUrl = computed(() => {
   if (!address.value) return ''
   const text = `Voici mon adresse ADREES : ${address.value.name}\n📍 Repère : ${address.value.landmark || address.value.district}\n🔖 Code Plus : ${address.value.codePlus}\n🗺️ GPS : ${mapIframeUrl.value.replace('&output=embed', '')}\n🌐 Lien : https://findme.africa/go/${address.value.codePlus}`
   return `https://wa.me/?text=${encodeURIComponent(text)}`
+})
+
+const qrCodeUrl = computed(() => {
+  return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=https://findme.africa/go/${address.value?.codePlus}`
+})
+
+async function downloadQrCode() {
+  if (store.currentUser.plan !== 'pro') return
+  try {
+    store.addNotification('Info', 'Préparation du QR Code...', 'info')
+    const response = await fetch(qrCodeUrl.value)
+    const blob = await response.blob()
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `QR_Code_${address.value?.codePlus}.png`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+    store.addNotification('Succès', 'QR Code téléchargé.', 'success')
+  } catch (error) {
+    window.open(qrCodeUrl.value, '_blank')
+  }
+}
+
+
+const statusConfig = computed(() => {
+  const status = address.value?.status
+  if (status === 'Vérifié') {
+    return {
+      icon: ShieldCheck,
+      smallIcon: CheckCircle,
+      badgeClass: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/50',
+      textClass: 'text-emerald-600 dark:text-emerald-400',
+      description: store.language === 'fr'
+        ? "Cette adresse a été confirmée physiquement par nos agents et liée à l'identité du propriétaire."
+        : "This address has been physically confirmed by our agents and linked to the owner's identity."
+    }
+  }
+  if (status === 'En cours') {
+    return {
+      icon: Clock,
+      smallIcon: Clock,
+      badgeClass: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800/50',
+      textClass: 'text-blue-600 dark:text-blue-400',
+      description: store.language === 'fr'
+        ? "L'adresse est en cours d'examen par notre équipe. Un agent se déplacera pour la valider sous peu."
+        : "The address is under review by our team. An agent will visit to validate it shortly."
+    }
+  }
+  return {
+    icon: AlertTriangle,
+    smallIcon: AlertTriangle,
+    badgeClass: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800/50',
+    textClass: 'text-amber-600 dark:text-amber-400',
+    description: store.language === 'fr'
+      ? "Cette adresse requiert votre attention. Veuillez vérifier les informations ou contacter le support."
+      : "This address requires your attention. Please verify the information or contact support."
+  }
+})
+
+const addressHistory = computed(() => {
+  if (!address.value) return []
+  const history = []
+  
+  // Base event: Creation
+  history.push({
+    title: store.language === 'fr' ? 'Adresse créée' : 'Address created',
+    date: address.value.date,
+    active: false
+  })
+  
+  // Image added event
+  if (address.value.imageFacade) {
+    history.push({
+      title: store.language === 'fr' ? 'Photo de façade ajoutée' : 'Facade photo added',
+      date: address.value.date,
+      active: false
+    })
+  }
+
+  // Status event
+  if (address.value.status === 'Vérifié') {
+    history.push({
+      title: store.language === 'fr' ? 'Vérification complétée' : 'Verification completed',
+      date: address.value.date,
+      active: true
+    })
+  } else if (address.value.status === 'En cours') {
+    history.push({
+      title: store.language === 'fr' ? 'Examen en cours' : 'Under review',
+      date: store.language === 'fr' ? 'En attente' : 'Pending',
+      active: true
+    })
+  } else {
+    history.push({
+      title: store.language === 'fr' ? 'Vérification requise' : 'Verification required',
+      date: store.language === 'fr' ? 'Action requise' : 'Action required',
+      active: true
+    })
+  }
+
+  // Reverse so the newest is at the top
+  return history.reverse()
 })
 </script>
 
@@ -135,6 +243,13 @@ const whatsappUrl = computed(() => {
         >
           <FileText class="w-4 h-4" />
           Exporter PDF
+        </button>
+        <button 
+          @click="handleDelete"
+          class="flex-1 md:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border-2 border-red-500/20 text-red-600 hover:bg-red-50 hover:border-red-500/50 dark:border-red-900/40 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:border-red-800/50 font-semibold text-sm transition-all shadow-sm group"
+        >
+          <Trash2 class="w-4 h-4 group-hover:scale-110 transition-transform" />
+          Supprimer
         </button>
       </div>
     </div>
@@ -186,21 +301,62 @@ const whatsappUrl = computed(() => {
           </div>
         </div>
 
-        <!-- Code Plus -->
-        <div class="bg-white dark:bg-neutral-900 rounded-[16px] border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm flex flex-col items-center justify-center text-center gap-3">
-          <span class="text-[11px] font-bold uppercase tracking-widest text-neutral-500 dark:text-neutral-400">Code Plus</span>
-          <div class="bg-emerald-100 dark:bg-emerald-900/40 w-full rounded-xl py-4 border border-emerald-200 dark:border-emerald-800/50">
-            <span class="font-mono text-[32px] font-extrabold text-emerald-700 dark:text-emerald-400 tracking-[0.1em]">
-              {{ address.codePlus }}
-            </span>
+        <!-- Identité Numérique (Code Plus + QR) -->
+        <div class="bg-white dark:bg-neutral-900 rounded-[16px] border border-neutral-200 dark:border-neutral-800 p-5 shadow-sm flex flex-col gap-4">
+          <div class="flex justify-between items-center">
+            <div class="flex items-center gap-1.5 text-neutral-900 dark:text-white font-bold text-sm">
+              <QrCode class="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              Identité Numérique
+            </div>
+            <button 
+              @click="store.copyCode(address.codePlus)"
+              class="flex items-center gap-1.5 text-[11px] font-bold uppercase text-neutral-500 hover:text-emerald-600 transition-colors"
+            >
+              <Copy class="w-3.5 h-3.5" />
+              Copier
+            </button>
           </div>
-          <button 
-            @click="store.copyCode(address.codePlus)"
-            class="flex items-center gap-1.5 text-sm font-semibold text-neutral-500 dark:text-neutral-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors mt-2"
-          >
-            <Copy class="w-4 h-4" />
-            Copier
-          </button>
+          
+          <div class="flex items-stretch gap-4">
+            <!-- Code Plus -->
+            <div class="flex-1 bg-emerald-100 dark:bg-emerald-900/40 rounded-xl border border-emerald-200 dark:border-emerald-800/50 flex flex-col items-center justify-center p-3 relative overflow-hidden group">
+               <span class="text-[10px] uppercase font-bold text-emerald-600/70 dark:text-emerald-400/70 tracking-widest mb-1">Code Plus</span>
+               <span class="font-mono text-2xl lg:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 tracking-wider">
+                {{ address.codePlus }}
+               </span>
+            </div>
+            
+            <!-- QR Code (Pro) -->
+            <div 
+              v-if="store.currentUser.plan === 'pro'"
+              class="relative w-28 h-28 shrink-0 rounded-xl bg-white p-2 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center overflow-hidden cursor-pointer group shadow-sm hover:border-emerald-400 hover:shadow-md transition-all"
+              title="Télécharger le QR Code"
+              @click="downloadQrCode"
+            >
+              <img :src="qrCodeUrl" class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105" alt="QR Code" crossorigin="anonymous" />
+              <div class="absolute inset-0 bg-emerald-900/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center backdrop-blur-[2px] gap-1.5">
+                <Download class="w-6 h-6 text-white" />
+                <span class="text-[9px] font-bold text-white uppercase tracking-wider text-center px-2">Télécharger</span>
+              </div>
+            </div>
+            
+            <!-- QR Code (Free) -->
+            <div 
+              v-else
+              class="relative w-28 h-28 shrink-0 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex flex-col items-center justify-center overflow-hidden group cursor-pointer shadow-sm hover:border-amber-400 transition-all"
+              @click="triggerUpgrade('Générateur de QR Code')"
+            >
+              <img :src="qrCodeUrl" class="absolute inset-0 w-full h-full object-cover filter grayscale blur-[4px] opacity-40 transition-all duration-300 group-hover:blur-[2px] group-hover:opacity-60" alt="QR Code Flouté" />
+              <div class="absolute inset-0 bg-gradient-to-t from-neutral-900/60 to-transparent"></div>
+              
+              <div class="relative z-10 flex flex-col items-center gap-1.5 transform group-hover:-translate-y-1 transition-transform duration-300">
+                <div class="w-8 h-8 rounded-full bg-neutral-900/80 flex items-center justify-center backdrop-blur-md border border-neutral-700 shadow-xl">
+                  <Lock class="w-4 h-4 text-white" />
+                </div>
+                <span class="text-[9px] font-bold uppercase tracking-widest text-white bg-amber-500 px-2 py-0.5 rounded shadow-sm">Pro</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -239,27 +395,27 @@ const whatsappUrl = computed(() => {
 
       <!-- Carte Statut -->
       <div class="bg-white dark:bg-neutral-900 rounded-[16px] border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
-        <ShieldCheck class="absolute -right-6 -bottom-6 w-32 h-32 text-neutral-100 dark:text-neutral-800/50 pointer-events-none" />
+        <component :is="statusConfig.icon" class="absolute -right-6 -bottom-6 w-32 h-32 text-neutral-100 dark:text-neutral-800/50 pointer-events-none" />
         
         <div>
           <div class="flex items-center gap-2 text-neutral-900 dark:text-white font-bold text-lg mb-4">
-            <ShieldCheck class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <component :is="statusConfig.icon" :class="['w-5 h-5', statusConfig.textClass]" />
             Statut
           </div>
           
-          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 font-bold text-sm mb-4 border border-emerald-200 dark:border-emerald-800/50">
-            <CheckCircle class="w-4 h-4" />
-            {{ address.status || 'Adresse Vérifiée' }}
+          <div :class="['inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold text-sm mb-4 border', statusConfig.badgeClass]">
+            <component :is="statusConfig.smallIcon" class="w-4 h-4" />
+            {{ address?.status || 'Adresse Vérifiée' }}
           </div>
           
-          <p class="text-sm text-neutral-600 dark:text-neutral-400 font-medium leading-relaxed mb-6">
-            Cette adresse a été confirmée physiquement par nos agents et liée à l'identité du propriétaire.
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 font-medium leading-relaxed mb-6 relative z-10">
+            {{ statusConfig.description }}
           </p>
         </div>
 
-        <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-500 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-          <CheckCircle class="w-3.5 h-3.5" />
-          Dernière vérification: {{ address.date }}
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-500 pt-4 border-t border-neutral-100 dark:border-neutral-800 relative z-10">
+          <component :is="statusConfig.smallIcon" class="w-3.5 h-3.5" />
+          {{ store.language === 'fr' ? 'Dernière mise à jour' : 'Last update' }}: {{ address?.date }}
         </div>
       </div>
 
@@ -267,27 +423,18 @@ const whatsappUrl = computed(() => {
       <div class="bg-white dark:bg-neutral-900 rounded-[16px] border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm">
         <div class="flex items-center gap-2 text-neutral-900 dark:text-white font-bold text-lg mb-6">
           <Clock class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-          Historique Récent
+          {{ store.language === 'fr' ? 'Historique Récent' : 'Recent History' }}
         </div>
         
         <div class="relative border-l-2 border-neutral-200 dark:border-neutral-700 ml-3 space-y-6">
           
-          <div class="relative pl-6">
-            <div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white dark:border-neutral-900"></div>
-            <div class="font-bold text-sm text-neutral-900 dark:text-white mb-0.5">Mise à jour photo</div>
-            <div class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Il y a 2 semaines</div>
-          </div>
-          
-          <div class="relative pl-6">
-            <div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full bg-neutral-300 dark:bg-neutral-600 border-2 border-white dark:border-neutral-900"></div>
-            <div class="font-bold text-sm text-neutral-900 dark:text-white mb-0.5">Vérification complétée</div>
-            <div class="text-xs font-medium text-neutral-500 dark:text-neutral-400">{{ address.date }}</div>
-          </div>
-          
-          <div class="relative pl-6">
-            <div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full bg-neutral-300 dark:bg-neutral-600 border-2 border-white dark:border-neutral-900"></div>
-            <div class="font-bold text-sm text-neutral-900 dark:text-white mb-0.5">Adresse créée</div>
-            <div class="text-xs font-medium text-neutral-500 dark:text-neutral-400">{{ address.date }}</div>
+          <div v-for="(item, index) in addressHistory" :key="index" class="relative pl-6">
+            <div :class="[
+              'absolute -left-[9px] top-0.5 w-4 h-4 rounded-full border-2 border-white dark:border-neutral-900',
+              item.active ? 'bg-emerald-600' : 'bg-neutral-300 dark:bg-neutral-600'
+            ]"></div>
+            <div class="font-bold text-sm text-neutral-900 dark:text-white mb-0.5">{{ item.title }}</div>
+            <div class="text-xs font-medium text-neutral-500 dark:text-neutral-400">{{ item.date }}</div>
           </div>
           
         </div>

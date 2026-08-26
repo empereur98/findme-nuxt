@@ -49,7 +49,7 @@ function triggerUpgrade(feature: string) {
 
 function handleUpgrade() {
   showUpgradeModal.value = false
-  store.selectTab('upgrade')
+  navigateTo('/dashboard/upgrade')
 }
 
 const handlePdfGeneration = async (addr: Address) => {
@@ -226,7 +226,7 @@ const handleEditAddress = (addr: Address) => {
 
         <button 
           v-if="store.currentUser.plan !== 'pro'"
-          @click="store.selectTab('upgrade')"
+          @click="navigateTo('/dashboard/upgrade')"
           class="w-full mt-6 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center gap-1.5 transition-all shadow-sm active:scale-95 text-sm md:text-base"
         >
           <Zap class="w-4 h-4 fill-white" />

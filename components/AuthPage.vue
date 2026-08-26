@@ -2,13 +2,17 @@
 import {
   AlertCircle,
   ArrowLeft,
+  CheckCircle2,
   Eye,
   EyeOff,
+  KeyRound,
   Loader2,
   Lock,
   Mail,
   MailCheck,
   MapPin,
+  RefreshCw,
+  ShieldCheck,
   User,
 } from 'lucide-vue-next'
 
@@ -25,6 +29,9 @@ const emit = defineEmits<{
 const store = useAppStore()
 const t = computed(() => store.t)
 
+// Flow state: 'form' | 'verify_email' | 'forgot_password' | 'reset_password'
+const flowState = ref<'form' | 'verify_email' | 'forgot_password' | 'reset_password'>('form')
+
 // Form state
 const firstName = ref('')
 const lastName = ref('')
@@ -32,11 +39,20 @@ const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
-const isResetMode = ref(false)
-const resetSent = ref(false)
+
+// OTP & Reset state
+const emailOtpCode = ref('')
+const resetOtpCode = ref('')
+const newPassword = ref('')
+const confirmNewPassword = ref('')
+const showNewPassword = ref(false)
+
+// Status & errors
 const isLoading = ref(false)
+const isResending = ref(false)
 const emailError = ref('')
 const passwordError = ref('')
+const otpError = ref('')
 
 // Password strength
 const strength = computed(() => {
@@ -61,35 +77,36 @@ function validateEmail(val: string) {
       : 'Invalid email address.'
 }
 
-async function handleSubmit(e: Event) {
+// ─── Soumission du formulaire principal (Connexion / Inscription) ─────────────
+async function handleFormSubmit(e: Event) {
   e.preventDefault()
   emailError.value = ''
   passwordError.value = ''
+  otpError.value = ''
 
   if (!email.value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
     emailError.value = store.language === 'fr' ? 'Email invalide.' : 'Invalid email.'
     return
   }
 
-  if (props.page === 'signup' && await store.checkEmailExists(email.value)) {
-    emailError.value = store.language === 'fr' 
-      ? 'Cet email est déjà associé à un compte.' 
-      : 'This email is already associated with an account.'
-    
-    store.addNotification(
-      store.language === 'fr' ? 'Erreur d\'inscription' : 'Signup Error',
-      emailError.value,
-      'warning'
-    )
-    return
-  }
+  if (props.page === 'signup') {
+    if (password.value !== confirmPassword.value) {
+      passwordError.value = store.language === 'fr' ? 'Les mots de passe ne correspondent pas.' : 'Passwords do not match.'
+      return
+    }
 
-  if (isResetMode.value) {
-    isLoading.value = true
-    await new Promise(r => setTimeout(r, 1200))
-    isLoading.value = false
-    resetSent.value = true
-    return
+    if (await store.checkEmailExists(email.value)) {
+      emailError.value = store.language === 'fr' 
+        ? 'Cet email est déjà associé à un compte.' 
+        : 'This email is already associated with an account.'
+      
+      store.addNotification(
+        store.language === 'fr' ? 'Erreur d\'inscription' : 'Signup Error',
+        emailError.value,
+        'warning'
+      )
+      return
+    }
   }
 
   isLoading.value = true
@@ -97,10 +114,13 @@ async function handleSubmit(e: Event) {
   try {
     if (props.page === 'signin') {
       await store.login(email.value, password.value)
+      emit('authSuccess')
     } else {
+      // Inscription: crée le compte + envoie l'OTP
       await store.register(firstName.value, lastName.value, email.value, password.value)
+      // Bascule vers l'étape de saisie du code OTP
+      flowState.value = 'verify_email'
     }
-    emit('authSuccess')
   } catch (e) {
     console.error('Erreur d\'authentification', e)
   } finally {
@@ -108,6 +128,118 @@ async function handleSubmit(e: Event) {
   }
 }
 
+// ─── Validation du code OTP d'email ──────────────────────────────────────────
+async function handleVerifyEmailSubmit(e: Event) {
+  e.preventDefault()
+  otpError.value = ''
+
+  if (!emailOtpCode.value || emailOtpCode.value.trim().length === 0) {
+    otpError.value = store.language === 'fr' ? 'Veuillez saisir le code de vérification.' : 'Please enter verification code.'
+    return
+  }
+
+  isLoading.value = true
+  try {
+    await store.verifyEmail(email.value, emailOtpCode.value.trim())
+
+    // Si on a gardé le mot de passe en mémoire, on connecte automatiquement l'utilisateur
+    if (password.value) {
+      await store.login(email.value, password.value)
+      emit('authSuccess')
+    } else {
+      // Sinon on bascule sur la page de connexion
+      flowState.value = 'form'
+      emit('setPage', 'signin')
+    }
+  } catch (e) {
+    console.error('Erreur vérification email OTP', e)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// ─── Renvoi du code OTP d'email ──────────────────────────────────────────────
+async function handleResendEmailOtp() {
+  if (isResending.value || !email.value) return
+  isResending.value = true
+  try {
+    await store.sendEmailVerification(email.value)
+  } finally {
+    isResending.value = false
+  }
+}
+
+// ─── Demande de réinitialisation de mot de passe (Envoi OTP) ──────────────────
+async function handleForgotPasswordSubmit(e: Event) {
+  e.preventDefault()
+  emailError.value = ''
+
+  if (!email.value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+    emailError.value = store.language === 'fr' ? 'Email invalide.' : 'Invalid email.'
+    return
+  }
+
+  isLoading.value = true
+  try {
+    await store.requestPasswordReset(email.value)
+    flowState.value = 'reset_password'
+  } catch (e) {
+    console.error('Erreur demande reset password', e)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// ─── Validation OTP et nouveau mot de passe ──────────────────────────────────
+async function handleResetPasswordSubmit(e: Event) {
+  e.preventDefault()
+  otpError.value = ''
+  passwordError.value = ''
+
+  if (!resetOtpCode.value || resetOtpCode.value.trim().length === 0) {
+    otpError.value = store.language === 'fr' ? 'Veuillez saisir le code OTP.' : 'Please enter the OTP code.'
+    return
+  }
+
+  if (!newPassword.value || newPassword.value.length < 6) {
+    passwordError.value = store.language === 'fr' ? 'Le mot de passe doit contenir au moins 6 caractères.' : 'Password must be at least 6 characters.'
+    return
+  }
+
+  if (newPassword.value !== confirmNewPassword.value) {
+    passwordError.value = store.language === 'fr' ? 'Les nouveaux mots de passe ne correspondent pas.' : 'New passwords do not match.'
+    return
+  }
+
+  isLoading.value = true
+  try {
+    await store.resetPassword(email.value, resetOtpCode.value.trim(), newPassword.value)
+    // Réinitialisation réussie -> basculer sur la connexion
+    flowState.value = 'form'
+    emit('setPage', 'signin')
+    password.value = ''
+    newPassword.value = ''
+    confirmNewPassword.value = ''
+    resetOtpCode.value = ''
+  } catch (e) {
+    console.error('Erreur réinitialisation password', e)
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// ─── Renvoi OTP Reset ────────────────────────────────────────────────────────
+async function handleResendResetOtp() {
+  if (isResending.value || !email.value) return
+  isResending.value = true
+  try {
+    await store.requestPasswordReset(email.value)
+  } finally {
+    isResending.value = false
+  }
+}
+
+// ─── Google SSO ──────────────────────────────────────────────────────────────
 const isGoogleLoading = ref(false)
 let tokenClient: any = null
 
@@ -152,11 +284,7 @@ function initializeGoogle() {
           const res = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${response.access_token}`)
           const userInfo = await res.json()
 
-          const fullName = userInfo.name || `${userInfo.given_name || ''} ${userInfo.family_name || ''}`.trim()
-          
-          // Simulation du login Google via API (A adapter selon le vrai endpoint)
-          // Normalement on enverrait le token Google au backend: await api('/auth/google', { body: { token: response.access_token } })
-          // Pour l'instant on simule avec login
+          // Simulation du login Google via API
           await store.login(userInfo.email, 'google_sso_dummy')
           emit('authSuccess')
         } catch (err) {
@@ -208,46 +336,249 @@ function handleGoogleLogin() {
       store.theme === 'dark' ? 'bg-neutral-950 text-neutral-100' : 'bg-[#FAF9F5] text-neutral-900',
     ]"
   >
-    <!-- Retour -->
+    <!-- Bouton Retour -->
     <button
-      v-if="!resetSent"
       class="absolute top-6 left-6 flex items-center gap-1.5 text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-all"
-      @click="emit('goBack')"
+      @click="flowState !== 'form' ? (flowState = 'form') : emit('goBack')"
     >
       <ArrowLeft class="w-4 h-4" />
-      {{ t.back }}
+      {{ flowState !== 'form' ? (store.language === 'fr' ? 'Retour' : 'Back') : t.back }}
     </button>
-    
-    <!-- Logo ADREES (visible on resetSent according to mockup) -->
-    <div v-if="resetSent" class="absolute top-6 left-6 font-display font-extrabold text-emerald-900 dark:text-emerald-500 text-xl tracking-tight">
-      ADREES
-    </div>
 
     <main class="w-full max-w-md">
       <div
         :class="[
-          'rounded-xl border shadow-lg p-8 flex flex-col gap-6',
+          'rounded-xl border shadow-lg p-8 flex flex-col gap-6 transition-all',
           store.theme === 'dark' ? 'bg-neutral-900 border-neutral-800' : 'bg-white border-neutral-200',
         ]"
       >
-        <!-- Reset envoyé -->
-        <div v-if="resetSent" class="text-center flex flex-col items-center py-6 px-2">
-          <div class="w-20 h-20 mb-6 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center">
-            <MailCheck class="w-10 h-10 text-emerald-800 dark:text-emerald-400" stroke-width="2" />
+        <!-- ─── 1. VÉRIFICATION EMAIL OTP APRÈS INSCRIPTION ───────────────── -->
+        <div v-if="flowState === 'verify_email'" class="text-center flex flex-col items-center">
+          <div class="w-16 h-16 mb-4 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center border border-emerald-200 dark:border-emerald-800/50">
+            <ShieldCheck class="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <h2 class="font-display font-bold text-2xl mb-4 text-neutral-900 dark:text-white">{{ t.resetTitle }}</h2>
-          <p class="text-sm text-neutral-600 dark:text-neutral-400 mb-8 leading-relaxed max-w-[280px] mx-auto">
-            {{ t.resetDesc }}
+
+          <h2 class="font-display font-bold text-2xl text-neutral-900 dark:text-white mb-2">
+            {{ t.emailOtpTitle || 'Vérification de l\'email' }}
+          </h2>
+          <p class="text-xs text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed">
+            {{ t.emailOtpDesc || 'Un code OTP de validation a été envoyé à votre adresse email.' }}
+            <br />
+            <strong class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ email }}</strong>
           </p>
-          <button
-            class="text-sm font-semibold text-emerald-800 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 transition-colors flex items-center gap-2"
-            @click="resetSent = false; isResetMode = false"
-          >
-            <ArrowLeft class="w-4 h-4" /> {{ t.backToLogin }}
-          </button>
+
+          <form class="w-full flex flex-col gap-4" @submit="handleVerifyEmailSubmit">
+            <div class="flex flex-col gap-1 text-left">
+              <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">
+                {{ t.enterOtp || 'Code OTP de vérification' }}
+              </label>
+              <div class="relative">
+                <KeyRound class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
+                <input
+                  v-model="emailOtpCode"
+                  type="text"
+                  required
+                  placeholder="123456"
+                  maxlength="10"
+                  class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-3 py-3 text-center text-lg tracking-widest font-mono font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  :class="{ 'border-red-400': otpError }"
+                />
+              </div>
+              <p v-if="otpError" class="text-xs text-red-500 flex items-center gap-1 mt-1">
+                <AlertCircle class="w-3.5 h-3.5" /> {{ otpError }}
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              :disabled="isLoading"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-md mt-2"
+            >
+              <Loader2 v-if="isLoading" class="w-4 h-4 animate-spin" />
+              <CheckCircle2 v-else class="w-4 h-4" />
+              {{ t.verifyOtpBtn || 'Valider mon compte' }}
+            </button>
+
+            <!-- Renvoyer OTP -->
+            <div class="text-center pt-2">
+              <p class="text-xs text-neutral-500">
+                {{ t.didNotReceiveOtp || "Vous n'avez pas reçu le code ?" }}
+                <button
+                  type="button"
+                  :disabled="isResending"
+                  class="text-emerald-600 font-bold hover:underline ml-1 inline-flex items-center gap-1"
+                  @click="handleResendEmailOtp"
+                >
+                  <RefreshCw v-if="isResending" class="w-3 h-3 animate-spin" />
+                  {{ t.resendOtp || 'Renvoyer le code' }}
+                </button>
+              </p>
+            </div>
+          </form>
         </div>
 
-        <!-- Formulaire principal -->
+        <!-- ─── 2. MOT DE PASSE OUBLIÉ (DEMANDE CODE) ─────────────────────── -->
+        <div v-else-if="flowState === 'forgot_password'" class="text-center flex flex-col items-center">
+          <div class="w-16 h-16 mb-4 rounded-full bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center border border-amber-200 dark:border-amber-800/50">
+            <Lock class="w-8 h-8 text-amber-600 dark:text-amber-400" />
+          </div>
+
+          <h2 class="font-display font-bold text-2xl text-neutral-900 dark:text-white mb-2">
+            {{ t.forgotPassword }}
+          </h2>
+          <p class="text-xs text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed max-w-[320px]">
+            {{ store.language === 'fr' 
+              ? 'Saisissez votre adresse email pour recevoir le code OTP de réinitialisation.' 
+              : 'Enter your email address to receive the password reset OTP code.' }}
+          </p>
+
+          <form class="w-full flex flex-col gap-4 text-left" @submit="handleForgotPasswordSubmit">
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">{{ t.email }}</label>
+              <div class="relative">
+                <Mail class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
+                <input
+                  type="email"
+                  required
+                  :value="email"
+                  placeholder="nom@exemple.com"
+                  class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  :class="{ 'border-red-400': emailError }"
+                  @input="validateEmail(($event.target as HTMLInputElement).value)"
+                />
+              </div>
+              <p v-if="emailError" class="text-xs text-red-500 flex items-center gap-1 mt-1">
+                <AlertCircle class="w-3.5 h-3.5" /> {{ emailError }}
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              :disabled="isLoading"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-md mt-2"
+            >
+              <Loader2 v-if="isLoading" class="w-4 h-4 animate-spin" />
+              {{ store.language === 'fr' ? 'Envoyer le code OTP' : 'Send OTP Code' }}
+            </button>
+
+            <button
+              type="button"
+              class="text-xs text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300 text-center mt-2"
+              @click="flowState = 'form'"
+            >
+              {{ t.backToLogin }}
+            </button>
+          </form>
+        </div>
+
+        <!-- ─── 3. SAISIE OTP + NOUVEAU MOT DE PASSE ──────────────────────── -->
+        <div v-else-if="flowState === 'reset_password'" class="text-center flex flex-col items-center">
+          <div class="w-16 h-16 mb-4 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center border border-emerald-200 dark:border-emerald-800/50">
+            <KeyRound class="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
+          </div>
+
+          <h2 class="font-display font-bold text-2xl text-neutral-900 dark:text-white mb-2">
+            {{ t.resetOtpTitle || 'Réinitialiser le mot de passe' }}
+          </h2>
+          <p class="text-xs text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed">
+            {{ t.resetOtpDesc || 'Saisissez le code OTP reçu par email ainsi que votre nouveau mot de passe.' }}
+            <br />
+            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ email }}</span>
+          </p>
+
+          <form class="w-full flex flex-col gap-4 text-left" @submit="handleResetPasswordSubmit">
+            <!-- Code OTP -->
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">
+                {{ t.enterOtp || 'Code OTP de vérification' }}
+              </label>
+              <div class="relative">
+                <KeyRound class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
+                <input
+                  v-model="resetOtpCode"
+                  type="text"
+                  required
+                  placeholder="123456"
+                  maxlength="10"
+                  class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-3 py-2.5 text-center text-base tracking-widest font-mono font-bold focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  :class="{ 'border-red-400': otpError }"
+                />
+              </div>
+              <p v-if="otpError" class="text-xs text-red-500 flex items-center gap-1 mt-0.5">
+                <AlertCircle class="w-3.5 h-3.5" /> {{ otpError }}
+              </p>
+            </div>
+
+            <!-- Nouveau Mot de passe -->
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">
+                {{ t.newPassword || 'Nouveau mot de passe' }}
+              </label>
+              <div class="relative">
+                <Lock class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
+                <input
+                  v-model="newPassword"
+                  :type="showNewPassword ? 'text' : 'password'"
+                  required
+                  placeholder="••••••••"
+                  class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
+                  @click="showNewPassword = !showNewPassword"
+                >
+                  <component :is="showNewPassword ? EyeOff : Eye" class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <!-- Confirmer Nouveau Mot de passe -->
+            <div class="flex flex-col gap-1">
+              <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">
+                {{ t.confirmPassword }}
+              </label>
+              <div class="relative">
+                <Lock class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
+                <input
+                  v-model="confirmNewPassword"
+                  :type="showNewPassword ? 'text' : 'password'"
+                  required
+                  placeholder="••••••••"
+                  class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  :class="{ 'border-red-400': confirmNewPassword && confirmNewPassword !== newPassword }"
+                />
+              </div>
+              <p v-if="passwordError" class="text-xs text-red-500 flex items-center gap-1 mt-0.5">
+                <AlertCircle class="w-3.5 h-3.5" /> {{ passwordError }}
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              :disabled="isLoading"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-md mt-2"
+            >
+              <Loader2 v-if="isLoading" class="w-4 h-4 animate-spin" />
+              {{ t.resetPasswordBtn || 'Enregistrer le nouveau mot de passe' }}
+            </button>
+
+            <!-- Renvoyer OTP -->
+            <div class="text-center pt-1">
+              <button
+                type="button"
+                :disabled="isResending"
+                class="text-xs text-emerald-600 font-bold hover:underline inline-flex items-center gap-1"
+                @click="handleResendResetOtp"
+              >
+                <RefreshCw v-if="isResending" class="w-3 h-3 animate-spin" />
+                {{ t.resendOtp || 'Renvoyer le code' }}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ─── 4. FORMULAIRE PRINCIPAL (CONNEXION & INSCRIPTION) ─────────── -->
         <template v-else>
           <!-- Header -->
           <div class="text-center flex flex-col items-center">
@@ -264,7 +595,7 @@ function handleGoogleLogin() {
               </div>
             </div>
             <h1 class="font-display font-extrabold text-2xl">
-              {{ isResetMode ? t.forgotPassword : page === 'signin' ? t.welcomeBack : t.signUpTitle }}
+              {{ page === 'signin' ? t.welcomeBack : t.signUpTitle }}
             </h1>
             <p class="text-sm text-neutral-500 mt-1">
               {{ page === 'signin' ? t.signInSubtitle : t.signUpSubtitle }}
@@ -272,9 +603,9 @@ function handleGoogleLogin() {
           </div>
 
           <!-- Form -->
-          <form class="flex flex-col gap-4" @submit="handleSubmit">
+          <form class="flex flex-col gap-4" @submit="handleFormSubmit">
             <!-- Prénom / Nom (signup) -->
-            <template v-if="page === 'signup' && !isResetMode">
+            <template v-if="page === 'signup'">
               <div class="grid grid-cols-2 gap-3">
                 <div class="flex flex-col gap-1">
                   <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">{{ t.firstName }}</label>
@@ -282,6 +613,7 @@ function handleGoogleLogin() {
                     v-model="firstName"
                     required
                     type="text"
+                    placeholder="Jean"
                     class="border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
@@ -291,6 +623,7 @@ function handleGoogleLogin() {
                     v-model="lastName"
                     required
                     type="text"
+                    placeholder="Dupont"
                     class="border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
@@ -306,18 +639,19 @@ function handleGoogleLogin() {
                   type="email"
                   required
                   :value="email"
+                  placeholder="nom@exemple.com"
                   class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   :class="{ 'border-red-400': emailError }"
                   @input="validateEmail(($event.target as HTMLInputElement).value)"
                 />
               </div>
-              <p v-if="emailError" class="text-xs text-red-500 flex items-center gap-1">
+              <p v-if="emailError" class="text-xs text-red-500 flex items-center gap-1 mt-0.5">
                 <AlertCircle class="w-3 h-3" /> {{ emailError }}
               </p>
             </div>
 
             <!-- Mot de passe -->
-            <div v-if="!isResetMode" class="flex flex-col gap-1">
+            <div class="flex flex-col gap-1">
               <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">{{ t.password }}</label>
               <div class="relative">
                 <Lock class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
@@ -325,6 +659,7 @@ function handleGoogleLogin() {
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   required
+                  placeholder="••••••••"
                   class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-10 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
                 <button
@@ -347,8 +682,8 @@ function handleGoogleLogin() {
               </div>
             </div>
 
-            <!-- Confirmer mot de passe -->
-            <div v-if="page === 'signup' && !isResetMode" class="flex flex-col gap-1">
+            <!-- Confirmer mot de passe (signup) -->
+            <div v-if="page === 'signup'" class="flex flex-col gap-1">
               <label class="text-xs font-bold text-neutral-600 dark:text-neutral-400">{{ t.confirmPassword }}</label>
               <div class="relative">
                 <Lock class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 w-4 h-4" />
@@ -356,18 +691,22 @@ function handleGoogleLogin() {
                   v-model="confirmPassword"
                   :type="showPassword ? 'text' : 'password'"
                   required
+                  placeholder="••••••••"
                   class="w-full border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 rounded-lg pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   :class="{ 'border-red-400': confirmPassword && confirmPassword !== password }"
                 />
               </div>
+              <p v-if="passwordError" class="text-xs text-red-500 flex items-center gap-1 mt-0.5">
+                <AlertCircle class="w-3 h-3" /> {{ passwordError }}
+              </p>
             </div>
 
             <!-- Mot de passe oublié (signin) -->
-            <div v-if="page === 'signin' && !isResetMode" class="text-right">
+            <div v-if="page === 'signin'" class="text-right">
               <button
                 type="button"
                 class="text-xs text-emerald-600 hover:underline font-semibold"
-                @click="isResetMode = true"
+                @click="flowState = 'forgot_password'"
               >
                 {{ t.forgotPassword }}
               </button>
@@ -377,17 +716,15 @@ function handleGoogleLogin() {
             <button
               type="submit"
               :disabled="isLoading"
-              class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
+              class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-md"
             >
               <Loader2 v-if="isLoading" class="w-4 h-4 animate-spin" />
-              {{ isResetMode
-                ? (store.language === 'fr' ? 'Envoyer le lien' : 'Send reset link')
-                : page === 'signin' ? t.login : t.signup }}
+              {{ page === 'signin' ? t.login : t.signup }}
             </button>
           </form>
 
           <!-- Divider -->
-          <div v-if="!isResetMode" class="flex items-center my-2">
+          <div class="flex items-center my-1">
             <div class="flex-1 border-t border-neutral-200 dark:border-neutral-800"></div>
             <span class="px-3 text-[10px] uppercase font-bold text-neutral-400 select-none">
               {{ store.language === 'fr' ? 'Ou continuer avec' : 'Or continue with' }}
@@ -397,7 +734,6 @@ function handleGoogleLogin() {
 
           <!-- Bouton Google -->
           <button
-            v-if="!isResetMode"
             type="button"
             :disabled="isLoading || isGoogleLoading"
             class="w-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50 text-neutral-700 dark:text-neutral-300 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2.5 transition-all shadow-sm active:scale-[0.98]"

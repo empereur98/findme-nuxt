@@ -32,20 +32,13 @@ function closeMobileMenu() {
 }
 
 function goToHome() {
-  store.publicPage = 'home'
   closeMobileMenu()
-  if (typeof window !== 'undefined') window.scrollTo(0, 0)
+  navigateTo('/')
 }
 
 function goToHomeAndScroll(id: string) {
-  store.publicPage = 'home'
   closeMobileMenu()
-  if (typeof window !== 'undefined') {
-    setTimeout(() => {
-      const el = document.getElementById(id)
-      if (el) el.scrollIntoView({ behavior: 'smooth' })
-    }, 100)
-  }
+  navigateTo({ path: '/', hash: '#' + id })
 }
 
 function scrollTop() {

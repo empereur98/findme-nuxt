@@ -47,27 +47,67 @@ const methods = [
   { id: 'bank', name: 'Virement Bancaire', icon: Building, color: 'text-blue-500' }
 ]
 
-const handlePayment = () => {
+const handlePayment = async () => {
   if (selectedMethod.value !== 'bank' && !phoneNumber.value) {
     store.addNotification('Erreur', 'Veuillez entrer votre numéro de téléphone.', 'warning')
     return
   }
   isProcessing.value = true
   
-  // Simulate API call for payment
-  setTimeout(() => {
+  try {
+    const api = useApi()
+    
+    // Génération d'une référence de transaction unique
+    const txRef = `TX-${Date.now()}-${Math.floor(Math.random() * 1000)}`
+    
+    // Payload selon la spécification backend
+    const payload = {
+      amount: 10, // TODO: REMETTRE A 2500 EN PRODUCTION
+      currency: "XOF",
+      email: store.currentUser.email || 'user@email.com',
+      phoneNumber: selectedMethod.value !== 'bank' ? selectedCountryCode.value + phoneNumber.value : '',
+      name: `${store.currentUser.firstName} ${store.currentUser.lastName}`,
+      txRef: txRef,
+      redirectUrl: `${window.location.origin}/dashboard/payment-callback`,
+      paymentMethod: selectedMethod.value === 'bank' ? 'banktransfer' : 'mobilemoney'
+    }
+    
+    const res: any = await api('/payments/initiate', {
+      method: 'POST',
+      body: payload
+    })
+    
+    if (res && res.paymentLink) {
+      window.location.href = res.paymentLink
+    } else if (res && res.success) {
+      // TEMPORAIRE (TEST) : Simule le webhook Campay car l'API Démo n'en envoie pas (et pas de redirection)
+      try {
+        await api(`/payments/test/webhook/campay?email=${store.currentUser?.email}`, { method: 'POST' })
+      } catch (e) {
+        console.error('Erreur lors de l\'appel du webhook (probablement CORS):', e)
+      }
+
+      // Fallback in case it's auto-validated or no payment link provided
+      await store.fetchMe()
+      
+      showSuccessModal.value = true
+      confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } })
+      isProcessing.value = false
+    } else {
+      throw new Error("Aucun lien de paiement n'a été retourné.")
+    }
+    
+  } catch (error: any) {
+    console.error('Erreur lors du paiement:', error)
+    const errorMsg = error.data?.message || error.response?._data?.message || 'Le paiement a échoué. Veuillez réessayer.'
+    store.addNotification('Erreur', errorMsg, 'error')
     isProcessing.value = false
-    // Upgrade user logic
-    store.currentUser.plan = 'pro'
-    store.currentUser.maxAddresses = 100 
-    showSuccessModal.value = true
-    confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } })
-  }, 2000)
+  }
 }
 
 const finishPayment = () => {
   showSuccessModal.value = false
-  store.selectTab('home_pin')
+  navigateTo('/dashboard')
 }
 </script>
 
@@ -76,7 +116,7 @@ const finishPayment = () => {
     <!-- Top Bar -->
     <div class="flex justify-between items-center pb-4 border-b border-neutral-200 dark:border-neutral-800">
       <button 
-        @click="store.selectTab('upgrade')" 
+        @click="navigateTo('/dashboard/upgrade')" 
         class="flex items-center gap-2 text-sm font-semibold text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
       >
         <ArrowLeft class="w-4 h-4" />

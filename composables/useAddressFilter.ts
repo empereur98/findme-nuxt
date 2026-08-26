@@ -10,13 +10,17 @@ export function useAddressFilter(addresses: Ref<Address[]>) {
   const filtered = computed(() => {
     let result = addresses.value.filter((addr) => {
       const q = query.value.toLowerCase()
-      const matchesQuery
-        = (addr.name?.toLowerCase().includes(q) ?? false)
-        || (addr.codePlus?.toLowerCase().includes(q) ?? false)
-        || (addr.city?.toLowerCase().includes(q) ?? false)
-        || (addr.district?.toLowerCase().includes(q) ?? false)
-        || (addr.landmark?.toLowerCase().includes(q) ?? false)
-        || (addr.street?.toLowerCase().includes(q) ?? false)
+      
+      let matchesQuery = true;
+      if (q) {
+        matchesQuery
+          = ((addr.name || '').toLowerCase().includes(q))
+          || ((addr.codePlus || '').toLowerCase().includes(q))
+          || ((addr.city || '').toLowerCase().includes(q))
+          || ((addr.district || '').toLowerCase().includes(q))
+          || ((addr.landmark || '').toLowerCase().includes(q))
+          || ((addr.street || '').toLowerCase().includes(q))
+      }
 
       if (typeFilter.value === 'Tous') return matchesQuery
       return matchesQuery && addr.type === typeFilter.value

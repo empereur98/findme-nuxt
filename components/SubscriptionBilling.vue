@@ -162,7 +162,7 @@ const handleCancelSubscription = () => {
             </p>
           </div>
           <button 
-            @click="store.selectTab('upgrade')"
+            @click="navigateTo('/dashboard/upgrade')"
             class="shrink-0 bg-[#8B3A1C] hover:bg-[#6e2e16] text-white text-sm font-bold py-2.5 px-5 rounded-lg shadow-sm transition-colors"
           >
             Mettre à niveau
@@ -193,7 +193,7 @@ const handleCancelSubscription = () => {
             Moyen de paiement
           </h2>
           <button 
-            @click="store.selectTab('checkout')"
+            @click="navigateTo('/dashboard/checkout')"
             class="p-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-md transition-colors"
             title="Ajouter un moyen de paiement"
           >
@@ -212,7 +212,7 @@ const handleCancelSubscription = () => {
             Aucun moyen de paiement enregistré.
           </p>
           <button 
-            @click="store.selectTab('checkout')"
+            @click="navigateTo('/dashboard/checkout')"
             class="text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 transition-colors"
           >
             Ajouter une carte ou Mobile Money

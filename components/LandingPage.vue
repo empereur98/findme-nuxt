@@ -17,7 +17,9 @@ import {
   Instagram,
   Mail,
   Phone,
-  ArrowRight
+  ArrowRight,
+  Loader2,
+  Send
 } from 'lucide-vue-next';
 import type { Language, Theme } from '~/types'
 const props = defineProps<{
@@ -53,27 +55,24 @@ function scrollToTop() {
 }
 
 function goToAbout(closeMenu = false) {
-  store.publicPage = 'about'
-  if (typeof window !== 'undefined') {
-    window.scrollTo(0, 0)
-  }
   if (closeMenu) {
     closeMobileMenu()
   }
+  navigateTo('/about')
 }
 
 const testimonials = computed(() => [
   {
-    name: 'Amadou T.',
-    role: store.language === 'fr' ? 'Livreur Indépendant, Dakar' : 'Independent Courier, Dakar',
+    name: 'Mamadou T.',
+    role: store.language === 'fr' ? 'Chauffeur VTC & Livreur, Dakar' : 'Ride-hail & Courier, Dakar',
     text: store.language === 'fr' 
-      ? '"En tant que livreur, trouver la bonne maison était un cauchemar. Depuis que mes clients utilisent ADREES findMe, je gagne un temps précieux sur chaque tournée."'
-      : '"As a courier driver, locating houses was an absolute nightmare. Since my clients started using ADREES findMe, I save significant minutes on every single route."',
+      ? '"Grâce au code ADREES, je trouve instantanément les maisons même au fond des ruelles non numérotées. Mes temps de livraison ont été divisés par deux !"'
+      : '"Thanks to ADREES codes, I accurately pinpoint residential units tucked away in unmapped streets. Route fulfillment velocity doubled!"',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100'
   },
   {
-    name: 'Sarah M.',
-    role: store.language === 'fr' ? 'Entrepreneuse, Abidjan' : 'Tech Entrepreneur, Abidjan',
+    name: 'Aïssatou B.',
+    role: store.language === 'fr' ? 'Entrepreneure, Yaoundé' : 'Entrepreneur, Yaounde',
     text: store.language === 'fr'
       ? '"Ouvrir un compte bancaire demandait un justificatif de domicile officiel que je n\'avais pas. Mon adresse générée a été acceptée sans problème par ma banque."'
       : '"Opening a commercial bank account required a physical address utility which I lacked. My generated ADREES digital certificate was accepted with zero friction."',
@@ -89,12 +88,63 @@ const testimonials = computed(() => [
   }
 ]);
 
+const contactName = ref('')
+const contactEmail = ref('')
+const contactPhone = ref('')
+const contactSubject = ref('question')
+const contactMessage = ref('')
+const isSubmittingContact = ref(false)
 const contactSuccess = ref(false)
-function handleContactSubmit() {
-  contactSuccess.value = true
-  setTimeout(() => {
-    contactSuccess.value = false
-  }, 4000)
+
+async function handleContactSubmit() {
+  if (!contactName.value || !contactEmail.value || !contactMessage.value) return
+
+  isSubmittingContact.value = true
+  try {
+    const subjectLabels: Record<string, string> = {
+      question: store.language === 'fr' ? 'Question générale' : 'General Question',
+      support: store.language === 'fr' ? 'Support technique' : 'Technical Support',
+      suggestion: store.language === 'fr' ? 'Suggestion d\'amélioration' : 'Improvement Suggestion',
+      other: store.language === 'fr' ? 'Autre' : 'Other'
+    }
+
+    const typeMapping: Record<string, 'support' | 'billing' | 'feedback' | 'other'> = {
+      question: 'other',
+      support: 'support',
+      suggestion: 'feedback',
+      other: 'other'
+    }
+
+    const subjectText = subjectLabels[contactSubject.value] || contactSubject.value
+    const fullSubject = contactPhone.value 
+      ? `[Contact Landing] ${subjectText} (Tél: ${contactPhone.value})` 
+      : `[Contact Landing] ${subjectText}`
+    const fullMessage = contactPhone.value
+      ? `${contactMessage.value}\n\nNuméro de téléphone : ${contactPhone.value}`
+      : contactMessage.value
+
+    const success = await store.addSupportTicket({
+      userName: contactName.value.trim(),
+      userEmail: contactEmail.value.trim(),
+      subject: fullSubject,
+      message: fullMessage,
+      type: typeMapping[contactSubject.value] || 'other'
+    })
+
+    if (success !== false) {
+      contactSuccess.value = true
+      contactName.value = ''
+      contactEmail.value = ''
+      contactPhone.value = ''
+      contactMessage.value = ''
+      contactSubject.value = 'question'
+      setTimeout(() => {
+        contactSuccess.value = false
+      }, 5000)
+    }
+  } finally {
+    isSubmittingContact.value = false
+  }
 }
 </script>
 
@@ -576,6 +626,7 @@ function handleContactSubmit() {
                 {{ language === 'fr' ? 'Nom complet' : 'Full Name' }}
               </label>
               <input 
+                v-model="contactName"
                 type="text" 
                 required
                 :placeholder="language === 'fr' ? 'Ex: Amadou Diallo' : 'Ex: John Doe'"
@@ -588,6 +639,7 @@ function handleContactSubmit() {
                 {{ language === 'fr' ? 'Adresse Email' : 'Email Address' }}
               </label>
               <input 
+                v-model="contactEmail"
                 type="email" 
                 required
                 placeholder="contact@example.com"
@@ -601,6 +653,7 @@ function handleContactSubmit() {
               {{ language === 'fr' ? 'Numéro de téléphone (optionnel)' : 'Phone Number (optional)' }}
             </label>
             <input 
+              v-model="contactPhone"
               type="tel" 
               :placeholder="language === 'fr' ? 'Ex: +221 77 123 45 67' : 'Ex: +1 234 567 8900'"
               class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all"
@@ -612,10 +665,10 @@ function handleContactSubmit() {
               {{ language === 'fr' ? 'Sujet' : 'Subject' }}
             </label>
             <select 
+              v-model="contactSubject"
               required
               class="w-full bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 text-sm text-neutral-900 dark:text-white transition-all appearance-none"
             >
-              <option value="" disabled selected>{{ language === 'fr' ? 'Sélectionnez un sujet' : 'Select a subject' }}</option>
               <option value="question">{{ language === 'fr' ? 'Question générale' : 'General Question' }}</option>
               <option value="support">{{ language === 'fr' ? 'Support technique' : 'Technical Support' }}</option>
               <option value="suggestion">{{ language === 'fr' ? 'Suggestion d\'amélioration' : 'Improvement Suggestion' }}</option>
@@ -628,6 +681,7 @@ function handleContactSubmit() {
               {{ language === 'fr' ? 'Message' : 'Message' }}
             </label>
             <textarea 
+              v-model="contactMessage"
               required
               rows="4"
               :placeholder="language === 'fr' ? 'Comment pouvons-nous vous aider ?' : 'How can we help you?'"
@@ -637,13 +691,16 @@ function handleContactSubmit() {
 
           <button 
             type="submit"
-            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-4 px-6 rounded-xl transition-all shadow-sm active:scale-[0.98] mt-2 flex items-center justify-center gap-2"
+            :disabled="isSubmittingContact"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-sm py-4 px-6 rounded-xl transition-all shadow-sm active:scale-[0.98] mt-2 flex items-center justify-center gap-2"
           >
+            <Loader2 v-if="isSubmittingContact" class="w-4 h-4 animate-spin" />
+            <Send v-else class="w-4 h-4" />
             {{ language === 'fr' ? 'Envoyer le message' : 'Send message' }}
           </button>
           
           <p v-if="contactSuccess" class="text-emerald-600 dark:text-emerald-400 text-sm font-bold text-center mt-2 bg-emerald-50 dark:bg-emerald-900/20 py-2 rounded-lg">
-            {{ language === 'fr' ? 'Votre message a bien été envoyé !' : 'Your message has been sent!' }}
+            {{ language === 'fr' ? 'Votre demande a bien été envoyée en tant que ticket de support !' : 'Your request has been sent as a support ticket!' }}
           </p>
         </form>
       </div>

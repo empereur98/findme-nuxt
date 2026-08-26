@@ -21,6 +21,7 @@ import {
   Download,
   ShieldCheck,
   Eye,
+  Ticket,
 } from 'lucide-vue-next'
 import type { Notification } from '~/types'
 
@@ -84,10 +85,17 @@ const unreadCount = computed(
 
 const adminTabs = computed(() => [
   { id: 'overview', path: '/admin', label: store.t.overview, icon: Sparkles },
-  { id: 'addresses', path: '/admin', label: store.t.addresses, icon: MapPin }, // Fallback to index if no subpages yet
+  { id: 'addresses', path: '/admin', label: store.t.addresses, icon: MapPin },
   { id: 'users', path: '/admin', label: store.t.users, icon: Users },
-  { id: 'support', path: '/admin', label: store.t.support, icon: HelpCircle },
+  { id: 'support-admin', path: '/admin/support', label: 'Support Admin', icon: Ticket },
   { id: 'settings', path: '/admin', label: store.t.settings, icon: Sliders },
+])
+
+const supportAdminTabs = computed(() => [
+  { id: 'support-queue', path: '/admin/support', label: 'Tickets Queue', icon: Ticket },
+  { id: 'support-analytics', path: '/admin/support?tab=analytics', label: 'Analytics & SLA', icon: BarChart3 },
+  { id: 'support-customers', path: '/admin/support?tab=customers', label: 'Customers', icon: Users },
+  { id: 'support-settings', path: '/admin/support?tab=settings', label: 'Paramètres', icon: Sliders },
 ])
 
 const citizenTabs = computed(() => [
@@ -98,9 +106,11 @@ const citizenTabs = computed(() => [
   { id: 'support-client', path: '/dashboard/support', label: store.t.help, icon: HelpCircle },
 ])
 
-const navTabs = computed(() =>
-  store.currentUser.role === 'admin' && !store.viewAsCitizen ? adminTabs.value : citizenTabs.value,
-)
+const navTabs = computed(() => {
+  if (store.currentUser.role === 'support_admin') return supportAdminTabs.value
+  if (store.currentUser.role === 'admin' && !store.viewAsCitizen) return adminTabs.value
+  return citizenTabs.value
+})
 
 function markAllRead() {
   readNotificationIds.value = notifications.value.map(n => n.id)
@@ -121,7 +131,7 @@ function exportData() {
       'hidden md:flex flex-col fixed top-0 left-0 h-full w-64 z-30 border-r transition-colors',
       store.theme === 'dark'
         ? 'bg-neutral-900 border-neutral-800'
-        : store.currentUser.role === 'admin' && !store.viewAsCitizen ? 'bg-[#f6f3f2] border-neutral-200' : 'bg-white border-neutral-200',
+        : (store.currentUser.role === 'admin' || store.currentUser.role === 'support_admin') && !store.viewAsCitizen ? 'bg-[#f6f3f2] border-neutral-200' : 'bg-white border-neutral-200',
     ]"
   >
     <!-- Logo -->
@@ -130,16 +140,20 @@ function exportData() {
         class="flex items-center gap-3 cursor-pointer hover:opacity-85 transition-all select-none"
         @click="store.logout()"
       >
-        <div v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen" class="w-10 h-10 bg-[#004c46] rounded-xl flex items-center justify-center shrink-0">
+        <div v-if="(store.currentUser.role === 'admin' || store.currentUser.role === 'support_admin') && !store.viewAsCitizen" class="w-10 h-10 bg-[#004c46] rounded-xl flex items-center justify-center shrink-0 shadow-sm">
           <ShieldCheck class="w-5 h-5 text-white" />
         </div>
         <div v-else class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center shrink-0">
           <MapPin class="w-4 h-4 text-white" />
         </div>
         
-        <div v-if="store.currentUser.role === 'admin' && !store.viewAsCitizen">
+        <div v-if="store.currentUser.role === 'support_admin'">
+          <span class="font-display font-extrabold text-[#004c46] dark:text-emerald-400 text-lg leading-tight block">ADREES Support</span>
+          <span class="text-xs text-neutral-500 block leading-tight mt-0.5 font-sans">Admin Console</span>
+        </div>
+        <div v-else-if="store.currentUser.role === 'admin' && !store.viewAsCitizen">
           <span class="font-display font-extrabold text-[#004c46] dark:text-emerald-500 text-lg leading-tight block">Admin Console</span>
-          <span class="text-xs text-neutral-500 block leading-tight mt-1">System Management</span>
+          <span class="text-xs text-neutral-500 block leading-tight mt-1 font-sans">System Management</span>
         </div>
         <div v-else>
           <span class="font-display font-extrabold text-emerald-600 text-lg">ADREES</span>

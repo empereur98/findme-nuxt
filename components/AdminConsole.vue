@@ -27,13 +27,13 @@ import {
   ChevronRight,
   MoreHorizontal
 } from 'lucide-vue-next';
-import type { Address, Language, Theme, SupportMessage, SystemSettings } from '~/types';
-import { INITIAL_USERS_LIST } from '~/utils/data';
+import type { Address, Language, Theme, SupportMessage, SystemSettings, User } from '~/types';
 
 const props = defineProps<{
   language: Language;
   theme: Theme;
   addresses: Address[];
+  users: User[];
   supportMessages: SupportMessage[];
   systemSettings: SystemSettings;
 }>();
@@ -78,38 +78,8 @@ watch(() => props.systemSettings, (newSettings) => {
   webhookTimeout.value = newSettings.webhookTimeout;
 }, { deep: true });
 
-// Users initial list state
-const usersList = ref([...INITIAL_USERS_LIST]);
-
-const handleSaveSettings = () => {
-  emit('saveSettings', {
-    strictFormatting: strictFormatting.value,
-    autoCorrect: autoCorrect.value,
-    validationThreshold: validationThreshold.value,
-    rateLimit: rateLimit.value,
-    webhookTimeout: webhookTimeout.value
-  });
-  triggerAlert(store.language === 'fr' ? 'Configuration enregistrée !' : 'System Settings Updated!');
-};
-
 const handleAddDemoUser = () => {
-  const names = ['Kojo Mensah', 'Binta Sagna', 'Moussa Fofana', 'Nuriatou Kone'];
-  const emails = ['kojo@mensah.org', 'b.sagna@dakar.sn', 'moussa@fofana.net', 'n.kone@abidjan.ci'];
-  const countries = ['Sénégal', "Côte d'Ivoire", 'Cameroun'];
-  const cities = ['Dakar', 'Abidjan', 'Douala'];
-  const rIdx = Math.floor(Math.random() * names.length);
-  
-  const newUser = {
-    id: `USR-${Math.floor(1000 + Math.random() * 9000)}`,
-    name: names[rIdx],
-    email: emails[rIdx],
-    country: countries[rIdx % countries.length],
-    city: cities[rIdx % cities.length],
-    addressesCount: Math.floor(Math.random() * 4),
-    registrationDate: 'Now',
-    plan: Math.random() > 0.5 ? 'pro' : 'free' as 'free' | 'pro'
-  };
-  usersList.value = [newUser, ...usersList.value];
+  triggerAlert('Cette action nécessite d\'être réalisée via l\'API réelle.', 'Action non supportée');
 };
 
 // Filter addresses
@@ -131,15 +101,17 @@ const filteredAddresses = computed(() => {
 
 // Filter users
 const filteredUsers = computed(() => {
-  return usersList.value.filter(user => {
+  return props.users.filter(user => {
+    const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+    const loc = user.defaultLocation || '';
     const matchSearch = 
-      user.name.toLowerCase().includes(userSearch.value.toLowerCase()) ||
+      fullName.toLowerCase().includes(userSearch.value.toLowerCase()) ||
       user.email.toLowerCase().includes(userSearch.value.toLowerCase()) ||
       user.id.toLowerCase().includes(userSearch.value.toLowerCase()) ||
-      user.city.toLowerCase().includes(userSearch.value.toLowerCase());
+      loc.toLowerCase().includes(userSearch.value.toLowerCase());
     
-    const matchCountry = userCountryFilter.value ? user.country === userCountryFilter.value : true;
-    const matchPlan = userPlanFilter.value ? user.plan === userPlanFilter.value : true;
+    const matchCountry = userCountryFilter.value ? loc.includes(userCountryFilter.value) : true;
+    const matchPlan = userPlanFilter.value ? (userPlanFilter.value === 'pro' ? (user.plan === 'pro' || user.plan === 'premium') : user.plan === userPlanFilter.value) : true;
 
     return matchSearch && matchCountry && matchPlan;
   });
@@ -148,6 +120,17 @@ const filteredUsers = computed(() => {
 const handleCopyKey = () => {
   navigator.clipboard.writeText('sk_live_09x492019488a0');
   triggerAlert('API production key copied to credentials clipboard!');
+};
+
+const handleSaveSettings = () => {
+  emit('saveSettings', {
+    strictFormatting: strictFormatting.value,
+    autoCorrect: autoCorrect.value,
+    validationThreshold: validationThreshold.value,
+    rateLimit: rateLimit.value,
+    webhookTimeout: webhookTimeout.value
+  });
+  triggerAlert(t.value.settingsSaved || 'System settings successfully saved and applied.', 'Settings Updated');
 };
 
 const activeAlert = ref<{ message: string, title: string } | null>(null);
@@ -184,7 +167,7 @@ const triggerAlert = (message: string, title: string = 'Information') => {
         </div>
         <div>
           <span class="text-xs text-neutral-400 font-bold block uppercase tracking-wider">Total Citizens</span>
-          <strong class="text-2xl font-display text-neutral-900 dark:text-neutral-100">{{ usersList.length * 1000 + 142 }}</strong>
+          <strong class="text-2xl font-display text-neutral-900 dark:text-neutral-100">{{ props.users.length }}</strong>
         </div>
       </div>
 
@@ -196,7 +179,7 @@ const triggerAlert = (message: string, title: string = 'Information') => {
         </div>
         <div>
           <span class="text-xs text-neutral-400 font-bold block uppercase tracking-wider">Adrs Generated</span>
-          <strong class="text-2xl font-display text-neutral-900 dark:text-neutral-100">{{ addresses.length * 5 + 721 }}</strong>
+          <strong class="text-2xl font-display text-neutral-900 dark:text-neutral-100">{{ addresses.length }}</strong>
         </div>
       </div>
 
@@ -401,42 +384,41 @@ const triggerAlert = (message: string, title: string = 'Information') => {
                 <td class="py-3 px-5">
                   <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-[#e5e2e1] dark:bg-neutral-800 text-[#3e4947] dark:text-neutral-300 font-bold flex items-center justify-center shrink-0">
-                      {{ user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2).toUpperCase() }}
+                      {{ (user.firstName?.[0] || '') + (user.lastName?.[0] || '') }}
                     </div>
                     <div>
-                      <strong class="text-[#1c1b1b] dark:text-neutral-100 font-semibold block">{{ user.name }}</strong>
+                      <strong class="text-[#1c1b1b] dark:text-neutral-100 font-semibold block">{{ user.firstName }} {{ user.lastName }}</strong>
                       <span class="text-xs text-[#6f7977] dark:text-neutral-500">{{ user.email }}</span>
                     </div>
                   </div>
                 </td>
                 <td class="py-3 px-5">
                   <div>
-                    <span class="block text-[#1c1b1b] dark:text-neutral-200">{{ user.country }}</span>
-                    <span class="text-xs text-[#6f7977] dark:text-neutral-500">{{ user.city }}</span>
+                    <span class="block text-[#1c1b1b] dark:text-neutral-200">{{ user.defaultLocation || 'Non renseigné' }}</span>
                   </div>
                 </td>
                 <td class="py-3 px-5 text-center">
                   <span class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 bg-[#a2f1e6]/40 dark:bg-[#00665e]/30 text-[#004c46] dark:text-[#a2f1e6] font-semibold rounded-full text-xs">
-                    {{ user.addressesCount }}
+                    {{ user.addressesCreatedCount || 0 }}
                   </span>
                 </td>
                 <td class="py-3 px-5">
                   <span :class="[
                     'inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-1 rounded',
-                    user.plan === 'pro' 
+                    (user.plan === 'pro' || user.plan === 'premium')
                       ? 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400'
                       : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
                   ]">
-                    {{ user.plan === 'pro' ? 'Pro' : 'Gratuit' }}
+                    {{ (user.plan === 'pro' || user.plan === 'premium') ? 'Pro' : 'Gratuit' }}
                   </span>
                 </td>
                 <td class="py-3 px-5 text-[#3e4947] dark:text-neutral-400">
-                  {{ user.registrationDate === 'Now' ? new Date().toLocaleDateString('fr-FR', {day: '2-digit', month: 'short', year: 'numeric'}) : user.registrationDate }}
+                  {{ user.registrationDate || '-' }}
                 </td>
                 <td class="py-3 px-5 text-right">
                   <div class="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button 
-                      @click="triggerAlert(`Reviewing citizen profile logs for ${user.name}.`)"
+                      @click="triggerAlert(`Reviewing citizen profile logs for ${user.firstName}.`)"
                       class="text-[#3e4947] dark:text-neutral-400 hover:text-[#004c46] dark:hover:text-emerald-400 p-1.5 rounded-md"
                     >
                       <Eye class="w-[18px] h-[18px]" />
@@ -455,7 +437,7 @@ const triggerAlert = (message: string, title: string = 'Information') => {
         
         <!-- Pagination footer -->
         <div class="border-t border-[#e5e2e1] dark:border-neutral-800 p-4 bg-[#fcf9f8] dark:bg-neutral-900 rounded-b-[12px] flex items-center justify-between">
-          <span class="text-xs text-[#6f7977] dark:text-neutral-400 font-medium">Affichage 1 à {{ filteredUsers.length }} sur {{ usersList.length }} résultats</span>
+          <span class="text-xs text-[#6f7977] dark:text-neutral-400 font-medium">Affichage 1 à {{ filteredUsers.length }} sur {{ props.users.length }} résultats</span>
           <div class="flex items-center gap-1 text-sm">
             <button class="p-1 rounded-md text-[#bec9c6] hover:bg-[#e5e2e1] dark:hover:bg-neutral-800 transition-colors" disabled>
               <ChevronLeft class="w-4 h-4" />
@@ -605,9 +587,18 @@ const triggerAlert = (message: string, title: string = 'Information') => {
 
     <!-- Support Triage panel showing messages untreated count and marking as handled -->
     <div v-if="store.activeTab === 'support'" class="flex flex-col gap-4 font-sans animate-fade-in text-left">
-      <div>
-        <h2 class="font-display font-extrabold text-lg text-emerald-600 dark:text-emerald-400">{{ t.supportTitle }}</h2>
-        <p class="text-xs text-neutral-500">{{ t.supportSub }}</p>
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div>
+          <h2 class="font-display font-extrabold text-lg text-emerald-600 dark:text-emerald-400">{{ t.supportTitle }}</h2>
+          <p class="text-xs text-neutral-500">{{ t.supportSub }}</p>
+        </div>
+        <NuxtLink
+          to="/admin/support"
+          class="bg-[#004c46] hover:bg-[#003833] text-white text-xs font-bold py-2 px-4 rounded-xl flex items-center gap-2 shadow-sm transition-all active:scale-95"
+        >
+          <Sparkles class="w-3.5 h-3.5" />
+          <span>Ouvrir la Console Support Dédiée</span>
+        </NuxtLink>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

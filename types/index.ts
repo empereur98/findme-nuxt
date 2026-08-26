@@ -4,10 +4,11 @@
 
 export type Language = 'fr' | 'en'
 export type Theme = 'light' | 'dark'
-export type UserRole = 'user' | 'admin'
+export type UserRole = 'user' | 'admin' | 'support_admin'
 export type AddressStatus = 'Vérifié' | 'En cours' | 'Attention'
 export type AddressType = 'Personnel' | 'Professionnel'
-export type SupportStatus = 'Non traité' | 'Traité'
+export type SupportStatus = 'Non traité' | 'En cours' | 'Traité' | 'Ouvert' | 'Résolu'
+export type SupportPriority = 'Haute' | 'Moyenne' | 'Basse' | 'high' | 'medium' | 'low'
 export type SupportType = 'support' | 'billing' | 'feedback' | 'other'
 export type FilterType = 'Tous' | AddressType
 
@@ -27,7 +28,7 @@ export interface User {
   role: UserRole
   addressesCreatedCount: number
   maxAddresses: number
-  plan: 'free' | 'pro'
+  plan: 'free' | 'pro' | 'premium'
   phone?: string
   registrationDate?: string
 }
@@ -53,14 +54,19 @@ export interface Address {
 
 export interface SupportMessage {
   id: string
+  ticketNumber?: string
   userName: string
   userEmail: string
   subject: string
   message: string
   type: SupportType
-  status: SupportStatus
+  status: SupportStatus | string
+  priority?: SupportPriority
   date: string
   avatarUrl?: string
+  phone?: string
+  responseNotes?: string
+  assignedTo?: string
 }
 
 export interface SystemSettings {

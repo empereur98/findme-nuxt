@@ -47,27 +47,33 @@ const typeLabel = (cat: string) => {
   }
 };
 
-const handleSubmit = (e: Event) => {
+const handleSubmit = async (e: Event) => {
   e.preventDefault();
   if (!subject.value || !message.value) return;
 
   isSubmitting.value = true;
-  setTimeout(() => {
-    emit('submitMessage', {
-      userName: 'Amina Diallo',
-      userEmail: 'amina.diallo@example.com',
+  try {
+    const user = store.currentUser;
+    const userName = `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.email || (store.language === 'fr' ? 'Utilisateur' : 'User');
+    const userEmail = user?.email || 'user@example.com';
+
+    await store.addSupportTicket({
+      userName,
+      userEmail,
       type: type.value,
       subject: subject.value,
       message: message.value
     });
-    isSubmitting.value = false;
+
     subject.value = '';
     message.value = '';
     isSubmittedAlert.value = true;
     setTimeout(() => {
       isSubmittedAlert.value = false;
     }, 4000);
-  }, 1000);
+  } finally {
+    isSubmitting.value = false;
+  }
 };
 </script>
 

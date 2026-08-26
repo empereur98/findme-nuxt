@@ -327,7 +327,7 @@ const handleSave = () => {
         :show="showUpgradeModal"
         feature-name="Adresses multiples"
         @cancel="showUpgradeModal = false"
-        @upgrade="() => { showUpgradeModal = false; store.selectTab('upgrade'); }"
+        @upgrade="() => { showUpgradeModal = false; navigateTo('/dashboard/upgrade'); }"
       />
     </div>
 

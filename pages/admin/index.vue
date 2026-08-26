@@ -4,8 +4,14 @@ definePageMeta({
 })
 const store = useAppStore()
 
-onMounted(() => {
-  store.fetchAddresses()
+onMounted(async () => {
+  if (store.currentUser.role === 'admin') {
+    await Promise.all([
+      store.fetchAddresses(),
+      store.fetchAllUsers(),
+      store.fetchAllSupportMessages()
+    ])
+  }
 })
 </script>
 
@@ -15,6 +21,7 @@ onMounted(() => {
       :language="store.language"
       :theme="store.theme"
       :addresses="store.addresses"
+      :users="store.allUsers"
       :support-messages="store.supportMessages"
       :system-settings="store.systemSettings"
       @delete-address="store.deleteAddress"
