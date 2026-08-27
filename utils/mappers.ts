@@ -1,4 +1,24 @@
 import type { Address, SupportMessage, User } from '~/types';
+import { pick, randomId, toDateOnly, todayIso } from '~/utils/format';
+import { normalizeTicketPriority, normalizeTicketStatus } from '~/utils/ticket';
+
+/**
+ * A blank `User`, used as the initial and post-logout state.
+ */
+export function createEmptyUser(): User {
+  return {
+    id: '',
+    firstName: '',
+    lastName: '',
+    email: '',
+    defaultLocation: '',
+    verified: false,
+    role: 'user',
+    addressesCreatedCount: 0,
+    maxAddresses: 5,
+    plan: 'free',
+  };
+}
 
 /**
  * Maps a raw backend user object to the strict frontend User interface.
@@ -23,19 +43,19 @@ export function mapBackendUserToFrontend(raw: any): User {
   }
 
   return {
-    id: String(raw.id || raw['@id'] || Math.random().toString(36).substr(2, 9)),
-    firstName: raw.firstName || raw.prenom || raw.first_name || '',
-    lastName: raw.lastName || raw.nom || raw.last_name || '',
-    email: raw.email || raw.courriel || '',
-    avatarUrl: raw.avatarUrl || raw.avatar || undefined,
-    defaultLocation: raw.defaultLocation || raw.localisation || 'Non renseigné',
-    verified: Boolean(raw.verified || raw.verifie || false),
+    id: String(pick(raw, ['id', '@id'], randomId())),
+    firstName: pick(raw, ['firstName', 'prenom', 'first_name'], ''),
+    lastName: pick(raw, ['lastName', 'nom', 'last_name'], ''),
+    email: pick(raw, ['email', 'courriel'], ''),
+    avatarUrl: pick(raw, ['avatarUrl', 'avatar'], undefined),
+    defaultLocation: pick(raw, ['defaultLocation', 'localisation'], 'Non renseigné'),
+    verified: Boolean(pick(raw, ['verified', 'verifie'], false)),
     role,
-    addressesCreatedCount: Number(raw.addressesCreatedCount || raw.adresses_count || 0),
-    maxAddresses: Number(raw.maxAddresses || raw.max_adresses || 5),
-    plan: (raw.plan || raw.forfait || 'free').toLowerCase() as 'free' | 'pro' | 'premium',
-    phone: raw.phone || raw.telephone || undefined,
-    registrationDate: raw.registrationDate || raw.createdAt || raw.dateCreation || undefined,
+    addressesCreatedCount: Number(pick(raw, ['addressesCreatedCount', 'adresses_count'], 0)),
+    maxAddresses: Number(pick(raw, ['maxAddresses', 'max_adresses'], 5)),
+    plan: String(pick(raw, ['plan', 'forfait'], 'free')).toLowerCase() as 'free' | 'pro' | 'premium',
+    phone: pick(raw, ['phone', 'telephone'], undefined),
+    registrationDate: pick(raw, ['registrationDate', 'createdAt', 'dateCreation'], undefined),
   };
 }
 
@@ -45,26 +65,26 @@ export function mapBackendUserToFrontend(raw: any): User {
 export function mapBackendAddressToFrontend(raw: any): Address {
   if (!raw) return {} as Address;
 
-  const lat = raw.gps?.lat ? Number(raw.gps.lat) : (raw.lat || raw.latitude ? Number(raw.lat || raw.latitude) : 0);
-  const lng = raw.gps?.lng ? Number(raw.gps.lng) : (raw.lng || raw.lon || raw.longitude ? Number(raw.lng || raw.lon || raw.longitude) : 0);
+  const lat = Number(raw.gps?.lat || pick(raw, ['lat', 'latitude'], 0));
+  const lng = Number(raw.gps?.lng || pick(raw, ['lng', 'lon', 'longitude'], 0));
 
   return {
-    id: String(raw.id || raw['@id'] || Math.random().toString(36).substr(2, 9)),
-    code: raw.code || raw.numero || '',
-    name: raw.name || raw.nom || raw.titre || 'Sans nom',
-    country: raw.country || raw.pays || 'Inconnu',
-    city: raw.city || raw.ville || 'Inconnu',
-    district: raw.district || raw.quartier || raw.commune || '',
-    street: raw.street || raw.rue || raw.avenue || undefined,
-    landmark: raw.landmark || raw.repaire || raw.description || '',
+    id: String(pick(raw, ['id', '@id'], randomId())),
+    code: pick(raw, ['code', 'numero'], ''),
+    name: pick(raw, ['name', 'nom', 'titre'], 'Sans nom'),
+    country: pick(raw, ['country', 'pays'], 'Inconnu'),
+    city: pick(raw, ['city', 'ville'], 'Inconnu'),
+    district: pick(raw, ['district', 'quartier', 'commune'], ''),
+    street: pick(raw, ['street', 'rue', 'avenue'], undefined),
+    landmark: pick(raw, ['landmark', 'repaire', 'description'], ''),
     gps: { lat, lng },
-    imageFacade: raw.imageFacade || raw.image || undefined,
-    codePlus: raw.codePlus || raw.plusCode || '',
-    ownerName: raw.ownerName || raw.proprietaire || raw.nomProprietaire || 'Inconnu',
-    ownerEmail: raw.ownerEmail || raw.emailProprietaire || raw.email || '',
-    status: (raw.status || raw.statut || 'En cours') as 'Vérifié' | 'En cours' | 'Attention',
-    date: raw.date || raw.createdAt || raw.dateCreation || new Date().toISOString().split('T')[0],
-    type: (raw.type || raw.categorie || 'Personnel') as 'Personnel' | 'Professionnel',
+    imageFacade: pick(raw, ['imageFacade', 'image'], undefined),
+    codePlus: pick(raw, ['codePlus', 'plusCode'], ''),
+    ownerName: pick(raw, ['ownerName', 'proprietaire', 'nomProprietaire'], 'Inconnu'),
+    ownerEmail: pick(raw, ['ownerEmail', 'emailProprietaire', 'email'], ''),
+    status: pick(raw, ['status', 'statut'], 'En cours') as 'Vérifié' | 'En cours' | 'Attention',
+    date: pick(raw, ['date', 'createdAt', 'dateCreation'], todayIso()),
+    type: pick(raw, ['type', 'categorie'], 'Personnel') as 'Personnel' | 'Professionnel',
   };
 }
 
@@ -74,36 +94,24 @@ export function mapBackendAddressToFrontend(raw: any): Address {
 export function mapBackendSupportMessageToFrontend(raw: any): SupportMessage {
   if (!raw) return {} as SupportMessage;
 
-  const rawId = String(raw.id || raw.ticketId || Math.random().toString(36).substr(2, 9));
+  const rawId = String(pick(raw, ['id', 'ticketId'], randomId()));
   // Format clean ticket code #TK-XXXX if not already present
-  const ticketNumber = raw.ticketNumber || (rawId.length <= 6 ? `#TK-${rawId}` : `#TK-${rawId.substr(0, 4).toUpperCase()}`);
-
-  let priority = raw.priority || 'Moyenne';
-  if (typeof priority === 'string') {
-    const p = priority.toLowerCase();
-    if (p.includes('haut') || p.includes('high') || p.includes('urg')) priority = 'Haute';
-    else if (p.includes('bas') || p.includes('low')) priority = 'Basse';
-    else priority = 'Moyenne';
-  }
-
-  let status = raw.status || raw.statut || 'Ouvert';
-  if (status === 'Non traité') status = 'Ouvert';
-  if (status === 'Traité') status = 'Résolu';
+  const ticketNumber = raw.ticketNumber || (rawId.length <= 6 ? `#TK-${rawId}` : `#TK-${rawId.substring(0, 4).toUpperCase()}`);
 
   return {
     id: rawId,
     ticketNumber,
-    userName: raw.userName || raw.nomUtilisateur || raw.nom || 'Utilisateur',
-    userEmail: raw.userEmail || raw.emailUtilisateur || raw.email || '',
-    subject: raw.subject || raw.sujet || raw.titre || 'Sans objet',
-    message: raw.message || raw.description || raw.contenu || '',
-    type: (raw.type || 'support') as 'support' | 'billing' | 'feedback' | 'other',
-    status,
-    priority,
-    date: (typeof raw.date === 'string') ? raw.date.split('T')[0] : (raw.createdAt ? String(raw.createdAt).split('T')[0] : new Date().toISOString().split('T')[0]),
+    userName: pick(raw, ['userName', 'nomUtilisateur', 'nom'], 'Utilisateur'),
+    userEmail: pick(raw, ['userEmail', 'emailUtilisateur', 'email'], ''),
+    subject: pick(raw, ['subject', 'sujet', 'titre'], 'Sans objet'),
+    message: pick(raw, ['message', 'description', 'contenu'], ''),
+    type: pick(raw, ['type'], 'support') as 'support' | 'billing' | 'feedback' | 'other',
+    status: normalizeTicketStatus(pick(raw, ['status', 'statut'], 'Ouvert')),
+    priority: normalizeTicketPriority(raw.priority),
+    date: toDateOnly(pick(raw, ['date', 'createdAt'], '')),
     avatarUrl: raw.avatarUrl || undefined,
-    phone: raw.phone || raw.telephone || undefined,
-    responseNotes: raw.responseNotes || raw.notes || undefined,
-    assignedTo: raw.assignedTo || raw.assigneA || undefined,
+    phone: pick(raw, ['phone', 'telephone'], undefined),
+    responseNotes: pick(raw, ['responseNotes', 'notes'], undefined),
+    assignedTo: pick(raw, ['assignedTo', 'assigneA'], undefined),
   };
 }

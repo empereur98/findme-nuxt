@@ -27,7 +27,7 @@ const emit = defineEmits<{
 }>()
 
 const store = useAppStore()
-const t = computed(() => store.t)
+const t = useTranslations()
 
 // Flow state: 'form' | 'verify_email' | 'forgot_password' | 'reset_password'
 const flowState = ref<'form' | 'verify_email' | 'forgot_password' | 'reset_password'>('form')

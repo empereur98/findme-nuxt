@@ -13,7 +13,7 @@ import { useAppStore } from '~/stores/app'
 
 const store = useAppStore()
 const language = computed(() => store.language)
-const t = computed(() => store.t)
+const t = useTranslations()
 
 function scrollToTop() {
   if (typeof window !== 'undefined') {

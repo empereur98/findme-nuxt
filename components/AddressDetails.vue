@@ -86,10 +86,6 @@ const mapIframeUrl = computed(() => {
   return `https://maps.google.com/maps?q=${lat},${lng}&t=&z=16&ie=UTF8&iwloc=&output=embed`
 })
 
-const getInitials = (firstName: string, lastName: string) => {
-  return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase()
-}
-
 const whatsappUrl = computed(() => {
   if (!address.value) return ''
   const text = `Voici mon adresse ADREES : ${address.value.name}\n📍 Repère : ${address.value.landmark || address.value.district}\n🔖 Code Plus : ${address.value.codePlus}\n🗺️ GPS : ${mapIframeUrl.value.replace('&output=embed', '')}\n🌐 Lien : https://findme.africa/go/${address.value.codePlus}`

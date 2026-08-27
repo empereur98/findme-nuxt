@@ -38,6 +38,7 @@ import {
   Filter
 } from 'lucide-vue-next'
 import type { SupportMessage, SupportStatus, SupportPriority, Language, Theme, User } from '~/types'
+import type { TicketPriorityLabel, TicketStatusLabel } from '~/utils/ticket'
 
 const props = defineProps<{
   language?: Language
@@ -48,7 +49,7 @@ const props = defineProps<{
 
 const store = useAppStore()
 const route = useRoute()
-const t = computed(() => store.t)
+const t = useTranslations()
 
 // Navigation state
 const currentNav = ref<'queue' | 'detail' | 'analytics' | 'customers' | 'settings'>('queue')
@@ -108,56 +109,31 @@ const allTickets = computed<SupportMessage[]>(() => {
 // Filtered tickets
 const filteredTickets = computed(() => {
   return allTickets.value.filter(ticket => {
-    // Search match
-    const q = searchQuery.value.toLowerCase().trim()
-    const matchesSearch = !q || (
-      (ticket.ticketNumber || '').toLowerCase().includes(q) ||
-      (ticket.subject || '').toLowerCase().includes(q) ||
-      (ticket.message || '').toLowerCase().includes(q) ||
-      (ticket.userName || '').toLowerCase().includes(q) ||
-      (ticket.userEmail || '').toLowerCase().includes(q) ||
-      (ticket.phone || '').toLowerCase().includes(q)
-    )
+    const matchSearch = matchesQuery(searchQuery.value, [
+      ticket.ticketNumber,
+      ticket.subject,
+      ticket.message,
+      ticket.userName,
+      ticket.userEmail,
+      ticket.phone,
+    ])
 
-    // Status match
-    const s = statusFilter.value.toLowerCase()
-    let matchesStatus = true
-    if (s) {
-      const ticketStatus = (ticket.status || '').toLowerCase()
-      if (s === 'open' || s === 'ouvert') {
-        matchesStatus = ticketStatus.includes('ouvert') || ticketStatus.includes('non traité') || ticketStatus.includes('open')
-      } else if (s === 'progress' || s === 'en cours') {
-        matchesStatus = ticketStatus.includes('cours') || ticketStatus.includes('progress')
-      } else if (s === 'resolved' || s === 'résolu' || s === 'traité') {
-        matchesStatus = ticketStatus.includes('résolu') || ticketStatus.includes('traité') || ticketStatus.includes('resolved')
-      }
-    }
+    const matchStatus = !statusFilter.value
+      || normalizeTicketStatus(statusFilter.value) === normalizeTicketStatus(ticket.status)
+    const matchPriority = !priorityFilter.value
+      || normalizeTicketPriority(priorityFilter.value) === normalizeTicketPriority(ticket.priority)
 
-    // Priority match
-    const p = priorityFilter.value.toLowerCase()
-    let matchesPriority = true
-    if (p) {
-      const ticketPriority = (ticket.priority || 'moyenne').toLowerCase()
-      if (p === 'high' || p === 'haute') {
-        matchesPriority = ticketPriority.includes('haut') || ticketPriority.includes('high')
-      } else if (p === 'medium' || p === 'moyenne') {
-        matchesPriority = ticketPriority.includes('moyen') || ticketPriority.includes('medium')
-      } else if (p === 'low' || p === 'basse') {
-        matchesPriority = ticketPriority.includes('bas') || ticketPriority.includes('low')
-      }
-    }
-
-    return matchesSearch && matchesStatus && matchesPriority
+    return matchSearch && matchStatus && matchPriority
   })
 })
 
 // Metrics & Stats
 const stats = computed(() => {
   const list = allTickets.value
-  const openCount = list.filter(t => (t.status || '').toLowerCase().includes('ouvert') || (t.status || '').toLowerCase().includes('non traité')).length
-  const progressCount = list.filter(t => (t.status || '').toLowerCase().includes('cours')).length
-  const resolvedCount = list.filter(t => (t.status || '').toLowerCase().includes('résolu') || (t.status || '').toLowerCase().includes('traité')).length
-  const highPriorityCount = list.filter(t => (t.priority || '').toLowerCase().includes('haut')).length
+  const openCount = list.filter(t => normalizeTicketStatus(t.status) === 'Ouvert').length
+  const progressCount = list.filter(t => normalizeTicketStatus(t.status) === 'En cours').length
+  const resolvedCount = list.filter(t => isTicketResolved(t.status)).length
+  const highPriorityCount = list.filter(t => normalizeTicketPriority(t.priority) === 'Haute').length
   const resolvedRate = list.length > 0 ? Math.round((resolvedCount / list.length) * 100) : 94
 
   return {
@@ -201,55 +177,35 @@ const userRecentTickets = computed(() => {
 })
 
 // Helpers for Priority formatting
-function getPriorityColor(priority?: string) {
-  const p = (priority || 'moyenne').toLowerCase()
-  if (p.includes('haut') || p.includes('high')) {
-    return {
-      bar: 'bg-[#ba1a1a]',
-      badge: 'bg-[#ffdad6] text-[#93000a] dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800',
-      label: 'Haute'
-    }
-  }
-  if (p.includes('bas') || p.includes('low')) {
-    return {
-      bar: 'bg-neutral-400 dark:bg-neutral-600',
-      badge: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700',
-      label: 'Basse'
-    }
-  }
-  return {
+const PRIORITY_STYLES: Record<TicketPriorityLabel, { bar: string; badge: string }> = {
+  Haute: {
+    bar: 'bg-[#ba1a1a]',
+    badge: 'bg-[#ffdad6] text-[#93000a] dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800',
+  },
+  Basse: {
+    bar: 'bg-neutral-400 dark:bg-neutral-600',
+    badge: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700',
+  },
+  Moyenne: {
     bar: 'bg-[#004c46] dark:bg-emerald-500',
     badge: 'bg-emerald-50 text-[#004c46] dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
-    label: 'Moyenne'
-  }
+  },
 }
 
-// Helpers for Status formatting
+const STATUS_BADGES: Record<TicketStatusLabel, string> = {
+  'Résolu': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+  'En cours': 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800',
+  'Ouvert': 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+}
+
+function getPriorityColor(priority?: string) {
+  const label = normalizeTicketPriority(priority)
+  return { ...PRIORITY_STYLES[label], label }
+}
+
 function getStatusBadge(status?: string) {
-  const s = (status || 'ouvert').toLowerCase()
-  if (s.includes('résolu') || s.includes('traité') || s.includes('resolved')) {
-    return {
-      badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
-      label: 'Résolu'
-    }
-  }
-  if (s.includes('cours') || s.includes('progress')) {
-    return {
-      badge: 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300 border border-blue-200 dark:border-blue-800',
-      label: 'En cours'
-    }
-  }
-  return {
-    badge: 'bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
-    label: 'Ouvert'
-  }
-}
-
-function getUserInitials(name?: string) {
-  if (!name) return 'U'
-  const parts = name.trim().split(' ')
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  return name.substring(0, 2).toUpperCase()
+  const label = normalizeTicketStatus(status)
+  return { badge: STATUS_BADGES[label], label }
 }
 
 // Open Detail View for a ticket
@@ -585,7 +541,7 @@ watch(() => route.query, (q) => {
           :key="ticket.id"
           :class="[
             'bg-white dark:bg-neutral-900 rounded-2xl p-6 border border-neutral-200/80 dark:border-neutral-800 shadow-[0_4px_12px_rgba(0,0,0,0.03)] flex flex-col gap-4 relative overflow-hidden group hover:-translate-y-1 hover:shadow-md transition-all duration-300',
-            (ticket.status || '').toLowerCase().includes('résolu') ? 'opacity-75' : ''
+            isTicketResolved(ticket.status) ? 'opacity-75' : ''
           ]"
         >
           <!-- Priority indicator bar (Left border) -->
@@ -617,7 +573,7 @@ watch(() => route.query, (q) => {
           <!-- User Info -->
           <div class="flex items-center gap-3 mt-auto pt-4 border-t border-neutral-100 dark:border-neutral-800 pl-1">
             <div class="w-8 h-8 rounded-full bg-[#e7e2da] dark:bg-neutral-800 text-[#004c46] dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-              {{ getUserInitials(ticket.userName) }}
+              {{ getInitials(ticket.userName) }}
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-xs font-bold text-neutral-800 dark:text-neutral-200 truncate">{{ ticket.userName || 'Citoyen' }}</p>
@@ -630,14 +586,14 @@ watch(() => route.query, (q) => {
             @click="goToTicketDetail(ticket)"
             :class="[
               'mt-2 w-full font-bold text-xs py-2.5 rounded-xl border transition-all flex items-center justify-center gap-2 shadow-xs',
-              (ticket.status || '').toLowerCase().includes('résolu')
+              isTicketResolved(ticket.status)
                 ? 'bg-neutral-50 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-750 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700'
                 : 'bg-[#004c46]/5 hover:bg-[#004c46]/10 text-[#004c46] dark:text-emerald-400 border-[#004c46]/20'
             ]"
           >
-            <Eye v-if="(ticket.status || '').toLowerCase().includes('résolu')" class="w-3.5 h-3.5" />
+            <Eye v-if="isTicketResolved(ticket.status)" class="w-3.5 h-3.5" />
             <Wrench v-else class="w-3.5 h-3.5" />
-            <span>{{ (ticket.status || '').toLowerCase().includes('résolu') ? 'Consulter le ticket' : 'Traiter le ticket' }}</span>
+            <span>{{ isTicketResolved(ticket.status) ? 'Consulter le ticket' : 'Traiter le ticket' }}</span>
           </button>
         </div>
       </div>
@@ -751,7 +707,7 @@ watch(() => route.query, (q) => {
             <!-- Citizen Initial Message Bubble -->
             <div class="flex gap-3 max-w-[85%]">
               <div class="flex-shrink-0 w-9 h-9 rounded-full bg-[#e7e2da] text-[#004c46] flex items-center justify-center font-bold text-xs mt-1 shadow-xs">
-                {{ getUserInitials(activeTicket.userName) }}
+                {{ getInitials(activeTicket.userName) }}
               </div>
               <div class="flex flex-col gap-1">
                 <div class="flex items-baseline gap-2">
@@ -883,7 +839,7 @@ watch(() => route.query, (q) => {
           <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5">
             <div class="flex flex-col items-center text-center pb-4 border-b border-neutral-200 dark:border-neutral-800 mb-4">
               <div class="w-16 h-16 rounded-full bg-[#004c46] text-white flex items-center justify-center font-bold text-lg mb-2 shadow-sm">
-                {{ getUserInitials(activeTicketUser?.name) }}
+                {{ getInitials(activeTicketUser?.name) }}
               </div>
               <h3 class="font-display font-bold text-base text-neutral-900 dark:text-white">{{ activeTicketUser?.name }}</h3>
               <a :href="`mailto:${activeTicketUser?.email}`" class="text-xs text-[#004c46] dark:text-emerald-400 hover:underline font-mono">{{ activeTicketUser?.email }}</a>
