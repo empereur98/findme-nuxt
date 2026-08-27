@@ -122,18 +122,12 @@ export const useAppStore = defineStore('app', () => {
         method: 'POST',
         body: { email, password }
       })
-      console.log('[Login Response]', res)
-
       // Try multiple common property names for the token, including nested 'data' objects
       const dataObj = res.data || res.body || res;
       token.value = res.token || res.access_token || res.jwt || res.accessToken || dataObj.token || dataObj.access_token || dataObj.jwt || dataObj.accessToken
 
       if (!token.value) {
-        console.warn('⚠️ Aucun token trouvé dans la réponse du backend !')
-      }
-
-      if (import.meta.client && token.value) {
-        localStorage.setItem('jwtToken', token.value)
+        console.warn('Aucun token trouvé dans la réponse du backend')
       }
 
       const foundUser = res.user || dataObj.user || (dataObj && typeof dataObj === 'object' && !Array.isArray(dataObj) && Object.keys(dataObj).length > 0 && !dataObj.token ? dataObj : null) || res;
@@ -241,7 +235,6 @@ export const useAppStore = defineStore('app', () => {
         method: 'POST',
         body: { firstName, lastName, email, password }
       })
-      console.log('[Register Response]', res)
 
       // Envoi du code OTP par email si non envoyé automatiquement par le backend
       try {
@@ -271,9 +264,6 @@ export const useAppStore = defineStore('app', () => {
     } catch (e) { }
 
     token.value = null
-    if (import.meta.client) {
-      localStorage.removeItem('jwtToken')
-    }
     isAuthenticated.value = false
     viewAsCitizen.value = false
     activeTab.value = 'home_pin'
@@ -322,7 +312,7 @@ export const useAppStore = defineStore('app', () => {
       }
 
       if (addressToEdit.value) {
-        const data: any = await useApi()(`/addresses/${addressToEdit.value.id}`, {
+        const data: any = await useApi()(`/addresses/${encodeURIComponent(addressToEdit.value.id)}`, {
           method: 'PUT',
           body: payload
         })
@@ -353,7 +343,7 @@ export const useAppStore = defineStore('app', () => {
 
   async function deleteAddress(id: string) {
     try {
-      const data: any = await useApi()(`/addresses/${id}`, { method: 'DELETE' })
+      const data: any = await useApi()(`/addresses/${encodeURIComponent(id)}`, { method: 'DELETE' })
       addresses.value = addresses.value.filter(a => a.id !== id)
       addNotification('Adresse supprimée', data?.message || 'L\'adresse a été supprimée définitivement', 'warning')
     } catch (e: any) {
@@ -365,7 +355,7 @@ export const useAppStore = defineStore('app', () => {
 
   async function verifyAddress(id: string) {
     try {
-      const data: any = await useApi()(`/addresses/${id}/verify`, { method: 'PATCH' })
+      const data: any = await useApi()(`/addresses/${encodeURIComponent(id)}/verify`, { method: 'PATCH' })
       addresses.value = addresses.value.map(a =>
         a.id === id ? { ...a, status: 'Vérifié' as const } : a,
       )
@@ -392,11 +382,8 @@ export const useAppStore = defineStore('app', () => {
     try {
       let data: any = await useApi()('/support/tickets?page=0&size=100')
       if (typeof data === 'string') { try { data = JSON.parse(data) } catch (e) {} }
-      console.log('[DEBUG] Support tickets API response:', data)
       const rawArray = Array.isArray(data) ? data : (data?.content || data?.items || data?.data || [])
-      console.log('[DEBUG] Support tickets rawArray:', rawArray)
       supportMessages.value = rawArray.map(mapBackendSupportMessageToFrontend)
-      console.log('[DEBUG] Support tickets mapped:', supportMessages.value)
     } catch (e) {
       console.error('Failed to fetch support messages', e)
     }
@@ -406,12 +393,12 @@ export const useAppStore = defineStore('app', () => {
     try {
       let data: any
       try {
-        data = await useApi()(`/support/tickets/${id}`, {
+        data = await useApi()(`/support/tickets/${encodeURIComponent(id)}`, {
           method: 'PUT',
           body: { status, responseNotes }
         })
       } catch (err1) {
-        data = await useApi()(`/support/tickets/${id}/triage?status=${encodeURIComponent(status)}`, { method: 'PUT' })
+        data = await useApi()(`/support/tickets/${encodeURIComponent(id)}/triage?status=${encodeURIComponent(status)}`, { method: 'PUT' })
       }
       
       supportMessages.value = supportMessages.value.map(m =>

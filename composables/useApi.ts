@@ -24,24 +24,15 @@ export function useApi() {
         }
       }
       
-      let token = null
-      if (import.meta.client) {
-        token = localStorage.getItem('jwtToken')
-      }
-      
-      if (!token) {
-        try {
-          const store = useAppStore()
-          token = store.token
-        } catch (e) {}
-      }
-      
+      let token: string | null = null
+      try {
+        token = useAppStore().token
+      } catch (e) {}
+
       if (token) {
         headers['Authorization'] = `Bearer ${token}`
       }
       options.headers = headers as any
-      
-      console.log(`[API Request] ${request}`, headers)
     },
 
     onResponse({ response }) {
@@ -60,14 +51,13 @@ export function useApi() {
         ('status' in body || 'message' in body || 'timestamp' in body || 'path' in body)
       ) {
         response._data = body.data
-        console.log('[API Response] Unwrapped envelope → data:', response._data)
       }
     },
     
-    onResponseError({ request, response, options }) {
+    onResponseError({ request, response }) {
       // Global error handling, if needed
-      console.error(`[API Error] ${request}`, response.status, response.body)
-      
+      console.error(`[API Error] ${request}`, response.status)
+
       const store = useAppStore()
       if (response.status === 401) {
         // Handle unauthorized (token expired, etc.)

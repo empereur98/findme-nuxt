@@ -78,15 +78,12 @@ const handlePayment = async () => {
     })
     
     if (res && res.paymentLink) {
-      window.location.href = res.paymentLink
-    } else if (res && res.success) {
-      // TEMPORAIRE (TEST) : Simule le webhook Campay car l'API Démo n'en envoie pas (et pas de redirection)
-      try {
-        await api(`/payments/test/webhook/campay?email=${store.currentUser?.email}`, { method: 'POST' })
-      } catch (e) {
-        console.error('Erreur lors de l\'appel du webhook (probablement CORS):', e)
+      const link = new URL(String(res.paymentLink), window.location.origin)
+      if (link.protocol !== 'https:' && link.origin !== window.location.origin) {
+        throw new Error("Le lien de paiement retourné n'est pas valide.")
       }
-
+      window.location.href = link.toString()
+    } else if (res && res.success) {
       // Fallback in case it's auto-validated or no payment link provided
       await store.fetchMe()
       
