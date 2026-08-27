@@ -95,13 +95,13 @@ describe('useAppStore', () => {
   })
 
   it.each([
-    [{ token: 'top', user: { id: 'u1', role: 'admin', firstName: 'Admin' } }, 'admin', '/admin'],
-    [{ access_token: 'access', user: { id: 'u2', role: 'admin_support' } }, 'support_admin', '/admin/support'],
-    [{ data: { token: 'nested', user: { id: 'u3', firstName: 'User' } } }, 'user', '/dashboard'],
-  ])('logs in with token precedence and role navigation', async (response, role, path) => {
+    [{ token: 'top', user: { id: 'u1', role: 'admin', firstName: 'Admin' } }, 'admin', '/admin', 'top'],
+    [{ access_token: 'access', user: { id: 'u2', role: 'admin_support' } }, 'support_admin', '/admin/support', 'access'],
+    [{ data: { token: 'nested', user: { id: 'u3', firstName: 'User' } } }, 'user', '/dashboard', 'nested'],
+  ])('logs in with token precedence and role navigation', async (response, role, path, expectedToken) => {
     api.mockResolvedValue(response)
     await store.login('login@example.com', 'secret')
-    expect(store.token).toBe(Object.values(response)[0] === response.data ? 'nested' : (response as any).token || (response as any).access_token)
+    expect(store.token).toBe(expectedToken)
     expect(store.isAuthenticated).toBe(true)
     expect(store.currentUser.role).toBe(role)
     expect(localStorage.getItem('jwtToken')).toBe(store.token)
@@ -142,20 +142,20 @@ describe('useAppStore', () => {
     expect(navigate).toHaveBeenCalledWith('/')
   })
 
-  it('fetches addresses from page, array, and common collection shapes', async () => {
-    const cases = [
-      { content: [{ id: 'page' }] },
-      [{ id: 'array' }],
-      { items: [{ id: 'items' }] },
-      { addresses: [{ id: 'addresses' }] },
-      { results: [{ id: 'results' }] },
-      { 'hydra:member': [{ id: 'hydra' }] },
-    ]
-    for (const response of cases) {
-      api.mockResolvedValueOnce(response)
-      await store.fetchAddresses()
-      expect(store.addresses[0].id).toBe(Object.values(response as any)[0]?.[0]?.id || response[0]?.id)
-    }
+  it.each([
+    [{ content: [{ id: 'page' }] }, 'page'],
+    [[{ id: 'array' }], 'array'],
+    [{ items: [{ id: 'items' }] }, 'items'],
+    [{ addresses: [{ id: 'addresses' }] }, 'addresses'],
+    [{ results: [{ id: 'results' }] }, 'results'],
+    [{ 'hydra:member': [{ id: 'hydra' }] }, 'hydra'],
+  ])('fetches addresses from the %s response shape', async (response, expectedId) => {
+    api.mockResolvedValueOnce(response)
+    await store.fetchAddresses()
+    expect(store.addresses[0].id).toBe(expectedId)
+  })
+
+  it('leaves addresses unchanged when fetching addresses fails', async () => {
     store.addresses = [makeAddress('existing')]
     api.mockRejectedValueOnce(new Error('offline'))
     await store.fetchAddresses()

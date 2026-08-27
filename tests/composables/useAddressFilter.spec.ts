@@ -1,5 +1,6 @@
 import type { Address } from '~/types'
 import { useAddressFilter } from '~/composables/useAddressFilter'
+import { ref } from 'vue'
 
 const address = (overrides: Partial<Address>): Address => ({
   id: overrides.id || overrides.name || 'id',
@@ -21,11 +22,15 @@ const address = (overrides: Partial<Address>): Address => ({
 })
 
 describe('useAddressFilter', () => {
-  const source = ref([
-    address({ id: 'old', name: 'Zebra', codePlus: 'CODE-Z', city: 'Yaoundé', district: 'Bastos', street: undefined, date: '2023-01-01', type: 'Personnel' }),
-    address({ id: 'business', name: 'Alpha', codePlus: 'CODE-A', city: 'Douala', district: 'Akwa', landmark: 'Port', street: 'Avenue 2', date: '2024-06-01', type: 'Professionnel' }),
-    address({ id: 'middle', name: 'Beta', codePlus: 'CODE-B', city: 'Bafoussam', district: 'Centre', landmark: 'Marché', date: '2024-03-01', type: 'Personnel' }),
-  ])
+  let source: ReturnType<typeof ref<Address[]>>
+
+  beforeEach(() => {
+    source = ref([
+      address({ id: 'old', name: 'Zebra', codePlus: 'CODE-Z', city: 'Yaoundé', district: 'Bastos', street: undefined, date: '2023-01-01', type: 'Personnel' }),
+      address({ id: 'business', name: 'Alpha', codePlus: 'CODE-A', city: 'Douala', district: 'Akwa', landmark: 'Port', street: 'Avenue 2', date: '2024-06-01', type: 'Professionnel' }),
+      address({ id: 'middle', name: 'Beta', codePlus: 'CODE-B', city: 'Bafoussam', district: 'Centre', landmark: 'Marché', date: '2024-03-01', type: 'Personnel' }),
+    ])
+  })
 
   it('matches all searchable fields case-insensitively and handles missing street', () => {
     const { query, filtered } = useAddressFilter(source)

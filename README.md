@@ -35,6 +35,16 @@ npm run preview
 npm run lint
 ```
 
+### Tests
+
+```bash
+# Exécuter les tests unitaires
+npm run test
+
+# Exécuter les tests avec le rapport de couverture
+npm run test:coverage
+```
+
 ## Structure du projet
 
 ```

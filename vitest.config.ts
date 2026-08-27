@@ -6,6 +6,7 @@ const root = fileURLToPath(new URL('.', import.meta.url))
 
 export default defineConfig({
   plugins: [
+    // Vite's define does not replace import.meta.client in Vitest 4; this keeps browser-only branches testable.
     {
       name: 'vitest-nuxt-client-flag',
       enforce: 'pre',

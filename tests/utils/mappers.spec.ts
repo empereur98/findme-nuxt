@@ -64,8 +64,13 @@ describe('backend mappers', () => {
     })
 
     it('generates an id when the backend provides none', () => {
-      vi.spyOn(Math, 'random').mockReturnValue(0.123456789)
-      expect(mapBackendUserToFrontend({}).id).toBe('4fzzzxjyl')
+      const firstId = mapBackendUserToFrontend({}).id
+      const secondId = mapBackendUserToFrontend({}).id
+      expect(firstId).toMatch(/^[a-z0-9]+$/)
+      expect(firstId).not.toBe('')
+      expect(secondId).toMatch(/^[a-z0-9]+$/)
+      expect(secondId).not.toBe('')
+      expect(secondId).not.toBe(firstId)
     })
   })
 
