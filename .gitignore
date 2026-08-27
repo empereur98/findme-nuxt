@@ -4,6 +4,7 @@
 .data/
 .cache/
 dist/
+coverage/
 
 # Environnement
 .env
