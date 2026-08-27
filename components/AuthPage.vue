@@ -164,6 +164,8 @@ async function handleResendEmailOtp() {
   isResending.value = true
   try {
     await store.sendEmailVerification(email.value)
+  } catch (e) {
+    console.error('Erreur renvoi OTP email', e)
   } finally {
     isResending.value = false
   }
@@ -234,6 +236,8 @@ async function handleResendResetOtp() {
   isResending.value = true
   try {
     await store.requestPasswordReset(email.value)
+  } catch (e) {
+    console.error('Erreur renvoi OTP reset password', e)
   } finally {
     isResending.value = false
   }
@@ -276,19 +280,29 @@ function initializeGoogle() {
       callback: async (response: any) => {
         if (response.error) {
           console.error(response)
+          store.addNotification('Erreur', 'La connexion Google a échoué.', 'error')
           return
         }
 
         try {
           isGoogleLoading.value = true
           const res = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${response.access_token}`)
+          if (!res.ok) {
+            throw new Error(`Google userinfo request failed: ${res.status}`)
+          }
           const userInfo = await res.json()
 
           // Simulation du login Google via API
-          await store.login(userInfo.email, 'google_sso_dummy')
+          try {
+            await store.login(userInfo.email, 'google_sso_dummy')
+          } catch (loginErr) {
+            // store.login a déjà notifié l'utilisateur
+            return
+          }
           emit('authSuccess')
         } catch (err) {
           console.error('Error fetching Google profile:', err)
+          store.addNotification('Erreur', 'Impossible de récupérer votre profil Google.', 'error')
         } finally {
           isGoogleLoading.value = false
         }

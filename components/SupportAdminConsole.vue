@@ -312,8 +312,10 @@ async function handleSendReply() {
 async function changeTicketStatus(newStatus: 'Ouvert' | 'En cours' | 'Résolu') {
   if (!activeTicket.value) return
   showStatusDropdown.value = false
-  await store.triageMessage(activeTicket.value.id, newStatus)
-  activeTicket.value.status = newStatus
+  const updated = await store.triageMessage(activeTicket.value.id, newStatus)
+  if (updated) {
+    activeTicket.value.status = newStatus
+  }
 }
 
 function insertQuickResponse(text: string) {

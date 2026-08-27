@@ -268,7 +268,9 @@ export const useAppStore = defineStore('app', () => {
       if (token.value) {
         await useApi()('/auth/logout', { method: 'POST' })
       }
-    } catch (e) { }
+    } catch (e) {
+      console.warn('Logout API call failed, proceeding with local logout', e)
+    }
 
     token.value = null
     if (import.meta.client) {
@@ -310,6 +312,7 @@ export const useAppStore = defineStore('app', () => {
       addresses.value = (foundArray || []).map(mapBackendAddressToFrontend)
     } catch (e) {
       console.error('Failed to fetch addresses', e)
+      addNotification('Erreur', 'Impossible de charger les adresses', 'error')
     }
   }
 
@@ -380,18 +383,19 @@ export const useAppStore = defineStore('app', () => {
   async function fetchAllUsers() {
     try {
       let data: any = await useApi()('/users?page=0&size=100')
-      if (typeof data === 'string') { try { data = JSON.parse(data) } catch (e) {} }
+      if (typeof data === 'string') { data = JSON.parse(data) }
       const rawArray = Array.isArray(data) ? data : (data.content || data.items || data.data || [])
       allUsers.value = rawArray.map(mapBackendUserToFrontend)
     } catch (e) {
       console.error('Failed to fetch users', e)
+      addNotification('Erreur', 'Impossible de charger les utilisateurs', 'error')
     }
   }
 
   async function fetchAllSupportMessages() {
     try {
       let data: any = await useApi()('/support/tickets?page=0&size=100')
-      if (typeof data === 'string') { try { data = JSON.parse(data) } catch (e) {} }
+      if (typeof data === 'string') { data = JSON.parse(data) }
       console.log('[DEBUG] Support tickets API response:', data)
       const rawArray = Array.isArray(data) ? data : (data?.content || data?.items || data?.data || [])
       console.log('[DEBUG] Support tickets rawArray:', rawArray)
@@ -399,6 +403,7 @@ export const useAppStore = defineStore('app', () => {
       console.log('[DEBUG] Support tickets mapped:', supportMessages.value)
     } catch (e) {
       console.error('Failed to fetch support messages', e)
+      addNotification('Erreur', 'Impossible de charger les tickets de support', 'error')
     }
   }
 
@@ -421,12 +426,9 @@ export const useAppStore = defineStore('app', () => {
       return true
     } catch (e: any) {
       console.error('Erreur mise à jour ticket:', e)
-      // Update local state smoothly for great UX
-      supportMessages.value = supportMessages.value.map(m =>
-        m.id === id ? { ...m, status, responseNotes: responseNotes || m.responseNotes } : m,
-      )
-      addNotification('Statut mis à jour', 'Le statut du ticket a été mis à jour', 'info')
-      return true
+      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible de mettre à jour le statut du ticket'
+      addNotification('Erreur', errorMsg, 'error')
+      return false
     }
   }
 

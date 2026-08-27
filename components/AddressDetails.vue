@@ -105,6 +105,9 @@ async function downloadQrCode() {
   try {
     store.addNotification('Info', 'Préparation du QR Code...', 'info')
     const response = await fetch(qrCodeUrl.value)
+    if (!response.ok) {
+      throw new Error(`QR code request failed: ${response.status}`)
+    }
     const blob = await response.blob()
     const url = window.URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -116,6 +119,8 @@ async function downloadQrCode() {
     window.URL.revokeObjectURL(url)
     store.addNotification('Succès', 'QR Code téléchargé.', 'success')
   } catch (error) {
+    console.error('QR code download failed, opening in new tab instead', error)
+    store.addNotification('Info', 'Téléchargement direct impossible — ouverture du QR Code dans un nouvel onglet.', 'info')
     window.open(qrCodeUrl.value, '_blank')
   }
 }
