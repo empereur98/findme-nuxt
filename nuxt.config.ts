@@ -1,7 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
 
   // Modules Nuxt officiels
   modules: [
@@ -22,7 +22,8 @@ export default defineNuxtConfig({
     storage: 'cookies',
     cookieOptions: {
       maxAge: 60 * 60 * 24 * 7, // 7 jours
-      sameSite: 'lax',
+      sameSite: 'strict',
+      secure: process.env.NODE_ENV === 'production',
     },
   },
 
@@ -40,6 +41,18 @@ export default defineNuxtConfig({
       googleClientId: process.env.NUXT_PUBLIC_GOOGLE_CLIENT_ID ?? '',
       appUrl: process.env.NUXT_PUBLIC_APP_URL ?? 'http://localhost:3000',
       apiUrl: process.env.NUXT_PUBLIC_API_URL ?? 'http://localhost:8080/api',
+    },
+  },
+
+  // En-têtes de sécurité appliqués à toutes les routes
+  routeRules: {
+    '/**': {
+      headers: {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self)',
+      },
     },
   },
 

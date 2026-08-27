@@ -19,25 +19,17 @@ const errorMessage = ref('')
 const showSuccessModal = ref(false)
 
 onMounted(async () => {
-  const transactionId = route.query.transactionId || route.query.transaction_id || route.query.tx_ref || route.query.txRef
+  const rawTransactionId = route.query.transactionId || route.query.transaction_id || route.query.tx_ref || route.query.txRef
+  const transactionId = Array.isArray(rawTransactionId) ? rawTransactionId[0] : rawTransactionId
 
-  if (!transactionId) {
+  if (!transactionId || !/^[A-Za-z0-9_-]{1,64}$/.test(transactionId)) {
     status.value = 'error'
-    errorMessage.value = "Aucun identifiant de transaction n'a été trouvé dans l'URL."
+    errorMessage.value = "Aucun identifiant de transaction valide n'a été trouvé dans l'URL."
     return
   }
 
   try {
-    // TEMPORAIRE (TEST) : Simule le webhook Campay car l'API Démo n'en envoie pas
-    try {
-      await api(`/payments/test/webhook/campay?email=${store.currentUser?.email}`, {
-        method: 'POST'
-      })
-    } catch (e) {
-      console.warn('Simulation du webhook ignorée', e)
-    }
-
-    const res: any = await api(`/payments/verify/${transactionId}`)
+    const res: any = await api(`/payments/verify/${encodeURIComponent(transactionId)}`)
     
     if (res && res.success !== false) {
       status.value = 'success'
