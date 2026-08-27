@@ -47,7 +47,7 @@ const emit = defineEmits<{
 }>();
 
 const store = useAppStore()
-const t = computed(() => store.t)
+const t = useTranslations()
 
 const addressToDelete = ref<string | null>(null);
 
@@ -85,13 +85,14 @@ const handleAddDemoUser = () => {
 // Filter addresses
 const filteredAddresses = computed(() => {
   return props.addresses.filter(addr => {
-    const matchSearch = 
-      addr.id.toLowerCase().includes(addressSearch.value.toLowerCase()) ||
-      addr.ownerName.toLowerCase().includes(addressSearch.value.toLowerCase()) ||
-      addr.district.toLowerCase().includes(addressSearch.value.toLowerCase()) ||
-      addr.city.toLowerCase().includes(addressSearch.value.toLowerCase()) ||
-      addr.name.toLowerCase().includes(addressSearch.value.toLowerCase());
-    
+    const matchSearch = matchesQuery(addressSearch.value, [
+      addr.id,
+      addr.ownerName,
+      addr.district,
+      addr.city,
+      addr.name,
+    ]);
+
     const matchCountry = countryFilter.value ? addr.country === countryFilter.value : true;
     const matchCity = cityFilter.value ? addr.city.toLowerCase() === cityFilter.value.toLowerCase() : true;
 
@@ -104,12 +105,8 @@ const filteredUsers = computed(() => {
   return props.users.filter(user => {
     const fullName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
     const loc = user.defaultLocation || '';
-    const matchSearch = 
-      fullName.toLowerCase().includes(userSearch.value.toLowerCase()) ||
-      user.email.toLowerCase().includes(userSearch.value.toLowerCase()) ||
-      user.id.toLowerCase().includes(userSearch.value.toLowerCase()) ||
-      loc.toLowerCase().includes(userSearch.value.toLowerCase());
-    
+    const matchSearch = matchesQuery(userSearch.value, [fullName, user.email, user.id, loc]);
+
     const matchCountry = userCountryFilter.value ? loc.includes(userCountryFilter.value) : true;
     const matchPlan = userPlanFilter.value ? (userPlanFilter.value === 'pro' ? (user.plan === 'pro' || user.plan === 'premium') : user.plan === userPlanFilter.value) : true;
 

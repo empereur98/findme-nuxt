@@ -21,7 +21,9 @@ import {
   INITIAL_USERS_LIST,
 } from '~/utils/data'
 import { TRANSLATIONS } from '~/utils/translations'
-import { mapBackendUserToFrontend, mapBackendAddressToFrontend, mapBackendSupportMessageToFrontend } from '~/utils/mappers'
+import { mapBackendUserToFrontend, mapBackendAddressToFrontend, mapBackendSupportMessageToFrontend, createEmptyUser } from '~/utils/mappers'
+import { extractList, getApiErrorMessage } from '~/utils/api'
+import { randomId } from '~/utils/format'
 
 export const useAppStore = defineStore('app', () => {
   // ─── Langue & Thème ───────────────────────────────────────
@@ -34,18 +36,7 @@ export const useAppStore = defineStore('app', () => {
   const token = ref<string | null>(null)
 
   // ─── Données métier ───────────────────────────────────────
-  const currentUser = ref<User>({
-    id: '',
-    firstName: '',
-    lastName: '',
-    email: '',
-    defaultLocation: '',
-    verified: false,
-    role: 'user',
-    addressesCreatedCount: 0,
-    maxAddresses: 5,
-    plan: 'free'
-  })
+  const currentUser = ref<User>(createEmptyUser())
   const registeredUsers = ref<string[]>([])
   const allUsers = ref<User[]>([])
   const addresses = ref<Address[]>([])
@@ -160,8 +151,7 @@ export const useAppStore = defineStore('app', () => {
       }
     } catch (e: any) {
       console.error(e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Identifiants invalides'
-      addNotification('Erreur de connexion', errorMsg, 'error')
+      addNotification('Erreur de connexion', getApiErrorMessage(e, 'Identifiants invalides'), 'error')
       throw e
     }
   }
@@ -177,8 +167,7 @@ export const useAppStore = defineStore('app', () => {
       return res
     } catch (e: any) {
       console.error('Erreur envoi OTP vérification email:', e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible d\'envoyer le code de vérification'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Impossible d\'envoyer le code de vérification'), 'error')
       throw e
     }
   }
@@ -194,8 +183,7 @@ export const useAppStore = defineStore('app', () => {
       return res
     } catch (e: any) {
       console.error('Erreur validation code OTP email:', e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Code de vérification invalide ou expiré'
-      addNotification('Erreur de validation', errorMsg, 'error')
+      addNotification('Erreur de validation', getApiErrorMessage(e, 'Code de vérification invalide ou expiré'), 'error')
       throw e
     }
   }
@@ -211,8 +199,7 @@ export const useAppStore = defineStore('app', () => {
       return res
     } catch (e: any) {
       console.error('Erreur demande reset password:', e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible de demander la réinitialisation'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Impossible de demander la réinitialisation'), 'error')
       throw e
     }
   }
@@ -228,8 +215,7 @@ export const useAppStore = defineStore('app', () => {
       return res
     } catch (e: any) {
       console.error('Erreur reset password:', e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Code OTP invalide ou expiré'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Code OTP invalide ou expiré'), 'error')
       throw e
     }
   }
@@ -257,8 +243,7 @@ export const useAppStore = defineStore('app', () => {
       return res
     } catch (e: any) {
       console.error(e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Veuillez vérifier vos informations'
-      addNotification('Erreur d\'inscription', errorMsg, 'error')
+      addNotification('Erreur d\'inscription', getApiErrorMessage(e, 'Veuillez vérifier vos informations'), 'error')
       throw e
     }
   }
@@ -277,18 +262,7 @@ export const useAppStore = defineStore('app', () => {
     isAuthenticated.value = false
     viewAsCitizen.value = false
     activeTab.value = 'home_pin'
-    currentUser.value = {
-      id: '',
-      firstName: '',
-      lastName: '',
-      email: '',
-      defaultLocation: '',
-      verified: false,
-      role: 'user',
-      addressesCreatedCount: 0,
-      maxAddresses: 5,
-      plan: 'free'
-    }
+    currentUser.value = createEmptyUser()
     addresses.value = []
     addNotification('Déconnexion', 'Vous avez été déconnecté avec succès', 'info')
     navigateTo('/')
@@ -296,18 +270,10 @@ export const useAppStore = defineStore('app', () => {
 
   async function fetchAddresses() {
     try {
-      const data: any = await useApi()('/addresses?page=0&size=100')
       // useApi automatically unwraps the backend envelope { status, message, data, path }
-      // So `data` here is the Spring Page object: { content: [...], totalElements: N, ... }
-      let foundArray: any[] | null = null
-      if (data && Array.isArray(data.content)) {
-        foundArray = data.content
-      } else if (Array.isArray(data)) {
-        foundArray = data
-      } else if (data && typeof data === 'object') {
-        foundArray = data.items || data.addresses || data.results || data['hydra:member'] || null
-      }
-      addresses.value = (foundArray || []).map(mapBackendAddressToFrontend)
+      // So the payload here is the Spring Page object: { content: [...], totalElements: N, ... }
+      const data: any = await useApi()('/addresses?page=0&size=100')
+      addresses.value = extractList(data).map(mapBackendAddressToFrontend)
     } catch (e) {
       console.error('Failed to fetch addresses', e)
     }
@@ -346,8 +312,7 @@ export const useAppStore = defineStore('app', () => {
       navigateTo(currentUser.value.role === 'admin' ? '/admin' : '/dashboard')
     } catch (e: any) {
       console.error(e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible de sauvegarder l\'adresse'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Impossible de sauvegarder l\'adresse'), 'error')
     }
   }
 
@@ -358,8 +323,7 @@ export const useAppStore = defineStore('app', () => {
       addNotification('Adresse supprimée', data?.message || 'L\'adresse a été supprimée définitivement', 'warning')
     } catch (e: any) {
       console.error(e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible de supprimer l\'adresse'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Impossible de supprimer l\'adresse'), 'error')
     }
   }
 
@@ -372,17 +336,14 @@ export const useAppStore = defineStore('app', () => {
       addNotification('Adresse vérifiée', data?.message || 'Le statut de l\'adresse a été mis à jour', 'success')
     } catch (e: any) {
       console.error(e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible de vérifier l\'adresse'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Impossible de vérifier l\'adresse'), 'error')
     }
   }
 
   async function fetchAllUsers() {
     try {
-      let data: any = await useApi()('/users?page=0&size=100')
-      if (typeof data === 'string') { try { data = JSON.parse(data) } catch (e) {} }
-      const rawArray = Array.isArray(data) ? data : (data.content || data.items || data.data || [])
-      allUsers.value = rawArray.map(mapBackendUserToFrontend)
+      const data: any = await useApi()('/users?page=0&size=100')
+      allUsers.value = extractList(data).map(mapBackendUserToFrontend)
     } catch (e) {
       console.error('Failed to fetch users', e)
     }
@@ -390,13 +351,8 @@ export const useAppStore = defineStore('app', () => {
 
   async function fetchAllSupportMessages() {
     try {
-      let data: any = await useApi()('/support/tickets?page=0&size=100')
-      if (typeof data === 'string') { try { data = JSON.parse(data) } catch (e) {} }
-      console.log('[DEBUG] Support tickets API response:', data)
-      const rawArray = Array.isArray(data) ? data : (data?.content || data?.items || data?.data || [])
-      console.log('[DEBUG] Support tickets rawArray:', rawArray)
-      supportMessages.value = rawArray.map(mapBackendSupportMessageToFrontend)
-      console.log('[DEBUG] Support tickets mapped:', supportMessages.value)
+      const data: any = await useApi()('/support/tickets?page=0&size=100')
+      supportMessages.value = extractList(data).map(mapBackendSupportMessageToFrontend)
     } catch (e) {
       console.error('Failed to fetch support messages', e)
     }
@@ -444,8 +400,7 @@ export const useAppStore = defineStore('app', () => {
       return true
     } catch (e: any) {
       console.error('Failed to create support ticket', e)
-      const errorMsg = e.data?.message || e.response?._data?.message || 'Impossible d\'envoyer le message'
-      addNotification('Erreur', errorMsg, 'error')
+      addNotification('Erreur', getApiErrorMessage(e, 'Impossible d\'envoyer le message'), 'error')
       return false
     }
   }
@@ -478,7 +433,7 @@ export const useAppStore = defineStore('app', () => {
   }
 
   function addNotification(title: string, description: string, type: 'success' | 'info' | 'warning' | 'error') {
-    const id = `NOTIF-${Math.random().toString(36).substr(2, 9)}`
+    const id = `NOTIF-${randomId()}`
     notifications.value.push({
       id,
       title,

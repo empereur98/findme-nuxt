@@ -34,7 +34,7 @@ const emit = defineEmits<{
 }>();
 
 const store = useAppStore()
-const t = computed(() => store.t)
+const t = useTranslations()
 const step = ref(1);
 
 // Address fields state
@@ -276,7 +276,7 @@ const handleSave = () => {
     ownerName: props.currentUser.firstName + ' ' + props.currentUser.lastName,
     ownerEmail: props.currentUser.email,
     status: store.addressToEdit ? store.addressToEdit.status : 'En cours',
-    date: store.addressToEdit ? store.addressToEdit.date : new Date().toISOString().split('T')[0],
+    date: store.addressToEdit ? store.addressToEdit.date : todayIso(),
     type: type.value
   };
 

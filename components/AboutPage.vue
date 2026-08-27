@@ -24,7 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const store = useAppStore()
-const t = computed(() => store.t)
+const t = useTranslations()
 const mobileMenuOpen = ref(false)
 
 function closeMobileMenu() {
